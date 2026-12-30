@@ -51,6 +51,12 @@ Researched 2026-12-30.
   reported as `unknown`.
 
 ## Not yet built
+- Login for the review service.
+- The document list checks every document again, so it slows down as they pile up.
+- A correction that is not a number is accepted and reported as `unknown`.
+- Review page: only Noto Sans is bundled, so PDFs with non-embedded CJK, Arabic or
+  Hebrew fonts may miss glyphs. Highlights are untested when a page's crop box
+  differs from its media box.
 - `brutto - korekcia = netto` between the asset columns.
 - Recognising a printed blank cell, so an empty row does not stay `unknown`.
 - Matching a value to the row and column it was taken from, not only to the page.

@@ -7,6 +7,7 @@ import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import partial
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -118,7 +119,7 @@ class Document:
         return cls(built)
 
     @classmethod
-    def from_pdf(cls, path: str | Path, *, ocr_language: str | None = None) -> Document:
+    def from_pdf(cls, path: str | Path | BytesIO, *, ocr_language: str | None = None) -> Document:
         """Read the text layer. Pages without one use OCR only if a language is given."""
         import pdfplumber
 
@@ -127,8 +128,12 @@ class Document:
             if len(pdf.pages) > _MAX_PAGES:
                 raise ValueError(f"more than {_MAX_PAGES} pages")
             for number, source in enumerate(pdf.pages, start=1):
-                visible = source.filter(partial(_visible, page=source))
-                words = visible.extract_words(keep_blank_chars=False, use_text_flow=False)
+                box = visible_box(source)
+                visible = source.filter(partial(_visible, area=box))
+                words = [
+                    _shift(w, box[0], box[1])
+                    for w in visible.extract_words(keep_blank_chars=False, use_text_flow=False)
+                ]
                 if words or ocr_language is None:
                     pages.append(Page(number, _lines(words), _trustworthy(source, visible)))
                 else:
@@ -138,11 +143,39 @@ class Document:
         return cls(pages)
 
 
-def _visible(item: dict[str, Any], page: Any) -> bool:
+def visible_box(page: Any) -> tuple[float, float, float, float]:
+    """The part of a pdfplumber page a viewer shows: its crop box, as displayed.
+
+    Returned as ``x0, top, x1, bottom`` in the coordinates of the page's words.
+    pdfplumber's own ``cropbox`` is wrong for rotated pages.
+    """
+    raw = page.page_obj
+    mx0, my0, mx1, my1 = raw.mediabox
+    cx0, cy0, cx1, cy1 = raw.cropbox
+    x0, y0, x1, y1 = max(cx0, mx0), max(cy0, my0), min(cx1, mx1), min(cy1, my1)
+    left, top, right, bottom = {
+        90: (y0 - my0, x0 - mx0, y1 - my0, x1 - mx0),
+        180: (mx1 - x1, y0 - my0, mx1 - x0, y1 - my0),
+        270: (my1 - y1, mx1 - x1, my1 - y0, mx1 - x0),
+    }.get(raw.rotate % 360, (x0 - mx0, my1 - y1, x1 - mx0, my1 - y0))
+    px, ptop = page.bbox[0], page.bbox[1]
+    return left + px, top + ptop, right + px, bottom + ptop
+
+
+def _shift(word: dict[str, Any], left: float, top: float) -> dict[str, Any]:
+    return word | {
+        "x0": word["x0"] - left,
+        "x1": word["x1"] - left,
+        "top": word["top"] - top,
+        "bottom": word["bottom"] - top,
+    }
+
+
+def _visible(item: dict[str, Any], area: tuple[float, float, float, float]) -> bool:
     """Drop text a reader cannot see: off the page, tiny or white."""
     if item.get("object_type") != "char":
         return True
-    left, top, right, bottom = page.bbox
+    left, top, right, bottom = area
     if item["x1"] <= left or item["x0"] >= right or item["bottom"] <= top or item["top"] >= bottom:
         return False
     colour = item.get("non_stroking_color")

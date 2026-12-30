@@ -1,0 +1,10 @@
+:root {
+  --blume-foreground: #262626;
+  --blume-border: #ededed;
+  --blume-radius: 0.25rem;
+}
+
+:root[data-theme="dark"] {
+  --blume-foreground: #ededed;
+  --blume-border: #303030;
+}

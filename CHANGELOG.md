@@ -9,3 +9,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
 - Country packs for Slovakia, the Czech Republic, Poland, Germany, Hungary and
   Ukraine.
 - `tallyproof check` command, optional OCR.
+- `tallyproof serve` command: HTTP API, review web page, append-only audit log
+  and a Dockerfile.

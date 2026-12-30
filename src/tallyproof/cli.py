@@ -32,6 +32,23 @@ def _text(report: Report) -> str:
     return "\n".join(lines)
 
 
+def _serve(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+
+        from .server.app import LOCAL_HOSTS, create_app
+    except ImportError:
+        print(
+            'tallyproof: serve needs the extra: pip install "tallyproof[server]"', file=sys.stderr
+        )
+        return EXIT_ERROR
+    if args.host not in LOCAL_HOSTS:
+        print("tallyproof: warning: no authentication, do not expose this port", file=sys.stderr)
+    app = create_app(args.db, args.web, (*LOCAL_HOSTS, *args.allow_host))
+    uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         # argparse would exit with 2, which here means "unknown".
@@ -51,7 +68,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     check.add_argument("--pdf", type=Path, help="the source document")
     check.add_argument("--ocr", metavar="LANG", help="OCR pages without text, for example slk")
     check.add_argument("--json", action="store_true", help="print the full report as JSON")
+    serve = commands.add_parser("serve", help="run the review service")
+    serve.add_argument("--db", type=Path, default=Path("tallyproof.db"), help="SQLite file")
+    serve.add_argument("--web", type=Path, help="folder with the built review UI")
+    serve.add_argument("--host", default="127.0.0.1", help="there is no authentication")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument(
+        "--allow-host", action="append", default=[], help="extra Host header to accept"
+    )
     args = parser.parse_args(argv)
+    if args.command == "serve":
+        return _serve(args)
 
     try:
         extraction = Extraction.model_validate_json(args.extraction.read_bytes())

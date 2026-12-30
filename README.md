@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/banner.svg" alt="Tallyproof: checks for extracted financial data, with pass, fail and unknown verdicts" width="420">
+</p>
+
 # Document Check: Tallyproof
 
 [![CI](https://github.com/jantursky/tallyproof/actions/workflows/ci.yml/badge.svg)](https://github.com/jantursky/tallyproof/actions/workflows/ci.yml)
@@ -122,6 +126,33 @@ IBAN can pass or fail in every country.
 
 A pack is a `tallyproof.Pack` registered in the `tallyproof.packs` entry point
 group, so other packages can add countries.
+
+## Review service
+
+A web page for reviewing results: the PDF on the left, the extracted fields on
+the right. Confirm a value or correct it. A correction runs the checks again. A
+confirmation never changes a verdict. The model's original value is kept, and
+each action goes into an append-only, hash-chained log in SQLite.
+
+```bash
+docker build -t tallyproof .
+docker run --rm -p 127.0.0.1:8000:8000 -v tallyproof:/data tallyproof
+```
+
+Then open http://127.0.0.1:8000 and upload a PDF with its extraction JSON, for
+example the two `sk_micro` files in `examples/`.
+
+Without Docker, from a clone:
+
+```bash
+(cd web && npm ci && npm run build)
+uv run --extra server tallyproof serve --web web/dist
+```
+
+The service has no login. Keep it on your own machine, or put it behind
+something that authenticates. Reviewer names are whatever people type, and
+the hash chain does not show that the newest log entries were removed, and
+anyone who can write to the database file can rebuild all of it.
 
 ## Scans
 

@@ -19,6 +19,11 @@ dependencies = [
 
 [project.optional-dependencies]
 ocr = ["pytesseract>=0.3.13"]
+server = [
+    "fastapi>=0.170",
+    "python-multipart>=0.0.37",
+    "uvicorn>=0.58",
+]
 
 [project.scripts]
 tallyproof = "tallyproof.cli:main"
@@ -36,13 +41,20 @@ Homepage = "https://github.com/jantursky/tallyproof"
 
 [dependency-groups]
 dev = [
+    "fastapi>=0.170",
+    "httpx>=0.29",
     "mypy>=2.5",
     "pytesseract>=0.3.13",
     "pytest>=9.2",
     "pytest-cov>=7.1",
+    "python-multipart>=0.0.37",
     "reportlab>=5.2",
     "ruff>=0.17.8",
+    "uvicorn>=0.58",
 ]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "scripts", "examples", "CHANGELOG.md", "TODO.md"]
 
 [tool.ruff]
 line-length = 100
