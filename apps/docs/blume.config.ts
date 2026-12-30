@@ -16,6 +16,13 @@ export default defineConfig({
     fonts: { display: "inter", body: "inter" },
   },
   ai: { openInChat: false },
+  seo: {
+    // Search console ownership. The tags must stay, or verification lapses.
+    metatags: {
+      "google-site-verification": "P34Boxaj5G7j78bWflx1tyoRBMkodNqIJ6tMtGDKHLE",
+      "msvalidate.01": "AF160BCB80265378A629E6DDC77BF40C",
+    },
+  },
   agents: {
     llmsTxt: {
       details:

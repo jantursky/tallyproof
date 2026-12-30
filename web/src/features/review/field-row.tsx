@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react"
 
 import { StatusBadge } from "@/components/status-badge"
 import { FieldDetail, type FieldDetailProps } from "@/features/review/field-detail"
-import type { ReviewedField } from "@/lib/api"
+import { FIELD_LABELS, type ReviewedField } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 const REVIEW_LABELS = { confirmed: "Confirmed", corrected: "Corrected" }
@@ -10,7 +10,7 @@ const REVIEW_LABELS = { confirmed: "Confirmed", corrected: "Corrected" }
 function ReviewPill({ review }: { review: ReviewedField["review"] }) {
   if (review === "open") return null
   return (
-    <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs text-tertiary-foreground">
+    <span className="shrink-0 text-xs text-tertiary-foreground">
       {REVIEW_LABELS[review]}
     </span>
   )
@@ -20,12 +20,15 @@ type FieldRowProps = FieldDetailProps & {
   selected: boolean
   tabStop: boolean
   onSelect: () => void
+  /** In the queue the value shows only once the row is open. */
+  compact?: boolean
 }
 
 export function FieldRow({
   selected,
   tabStop,
   onSelect,
+  compact = false,
   ...detail
 }: FieldRowProps) {
   const { field, results } = detail
@@ -38,7 +41,7 @@ export function FieldRow({
   }, [selected])
 
   return (
-    <li ref={row} data-field={field.name} className={cn(selected && "bg-card")}>
+    <li ref={row} data-field={field.name} className={cn(selected && "bg-muted/50")}>
       <button
         type="button"
         data-field-button
@@ -47,18 +50,20 @@ export function FieldRow({
         aria-controls={selected ? detailId : undefined}
         onClick={onSelect}
         className={cn(
-          "grid w-full gap-0.5 border-l-2 border-transparent py-2.5 pr-4 pl-3.5 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          selected && "border-foreground"
+          "grid w-full gap-1 border-l-3 border-transparent py-3 pr-4 pl-3.25 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          selected && "border-(--logo-bars)"
         )}
       >
-        <span className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            {field.name}
+        <span className="flex items-center gap-3">
+          <span className="min-w-0 flex-1 truncate text-base font-medium">
+            {FIELD_LABELS[field.name] ?? field.name}
           </span>
           <ReviewPill review={field.review} />
           <StatusBadge status={field.status} />
         </span>
-        <span className="truncate font-medium tabular-nums">{field.value}</span>
+        {compact ? null : (
+          <span className="truncate tabular-nums">{field.value}</span>
+        )}
         {!selected && lead ? (
           <span className="truncate text-xs text-muted-foreground">
             {lead.message}

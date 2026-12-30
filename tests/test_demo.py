@@ -7,12 +7,17 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
-from make_demo import TARGET, build
+from make_demo import SAMPLE, TARGET, build, draw
 
 
 def test_the_demo_shows_what_the_library_really_answers() -> None:
     """Run ``scripts/make_demo.py`` after a change that alters a check result."""
     assert json.loads(TARGET.read_text(encoding="utf-8")) == json.loads(json.dumps(build()))
+
+
+def test_the_committed_sample_is_the_one_the_data_was_built_from(tmp_path: Path) -> None:
+    draw(tmp_path / SAMPLE.name)
+    assert (tmp_path / SAMPLE.name).read_bytes() == SAMPLE.read_bytes()
 
 
 def test_the_planted_mistakes_fail_and_their_corrections_pass() -> None:

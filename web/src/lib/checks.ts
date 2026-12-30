@@ -104,3 +104,55 @@ export function toPercentBox(
       return { left: x0, top: y0, width, height }
   }
 }
+
+const SUM_CHECKS = new Set(["sum", "exclusive"])
+
+export type ReviewQueue = {
+  /** Fields that do not pass and need a look of their own: fails first. */
+  tasks: ReviewedField[]
+  /** Fields that fail only through a sum shared with a task. */
+  dependents: ReviewedField[]
+}
+
+/**
+ * A wrong value makes every row of its sum fail. When another field of the same
+ * sum fails on its own, the rows that only share the sum wait for that one.
+ */
+export function reviewQueue(
+  fields: ReviewedField[],
+  results: Map<string, CheckResult[]>
+): ReviewQueue {
+  const failing = (name: string) =>
+    (results.get(name) ?? []).filter((result) => result.status === "fail")
+  const ownFail = new Set(
+    fields
+      .filter(
+        (field) =>
+          // Once reviewed and still wrong, it no longer speaks for the others.
+          field.review === "open" &&
+          failing(field.name).some((result) => !SUM_CHECKS.has(result.check))
+      )
+      .map((field) => field.name)
+  )
+  const waits = (field: ReviewedField) =>
+    field.status === "fail" &&
+    field.review === "open" &&
+    !ownFail.has(field.name) &&
+    failing(field.name).every((result) =>
+      result.fields.some((name) => ownFail.has(name))
+    )
+  const open = fields.filter((field) => field.status !== "pass")
+  // A field that holds up other rows is the one to look at first.
+  const blocking = (field: ReviewedField) =>
+    failing(field.name).some((result) => SUM_CHECKS.has(result.check))
+  return {
+    tasks: open
+      .filter((field) => !waits(field))
+      .toSorted(
+        (a, b) =>
+          STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) ||
+          Number(blocking(b)) - Number(blocking(a))
+      ),
+    dependents: open.filter(waits),
+  }
+}

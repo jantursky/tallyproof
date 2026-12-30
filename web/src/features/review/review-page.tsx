@@ -8,9 +8,14 @@ import { getDocument } from "@/lib/api"
 type ReviewPageProps = {
   documentId: number
   requireReviewer: () => string | null
+  titleSlot: HTMLElement | null
 }
 
-export function ReviewPage({ documentId, requireReviewer }: ReviewPageProps) {
+export function ReviewPage({
+  documentId,
+  requireReviewer,
+  titleSlot,
+}: ReviewPageProps) {
   const load = useCallback(
     (signal: AbortSignal) => getDocument(documentId, signal),
     [documentId]
@@ -32,6 +37,7 @@ export function ReviewPage({ documentId, requireReviewer }: ReviewPageProps) {
         <ReviewWorkspace
           document={data}
           requireReviewer={requireReviewer}
+          titleSlot={titleSlot}
           onUpdated={setData}
           onConflict={reload}
         />

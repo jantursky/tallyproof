@@ -17,12 +17,6 @@ const TEXT: Record<Status, string> = {
   unknown: "text-unknown",
 }
 
-const SURFACE: Record<Status, string> = {
-  pass: "bg-pass-surface",
-  fail: "bg-fail-surface",
-  unknown: "bg-unknown-surface",
-}
-
 export function StatusIcon({ status }: { status: Status }) {
   const Icon = ICONS[status]
   return (
@@ -35,8 +29,7 @@ export function StatusBadge({ status }: { status: Status }) {
     <span
       data-status={status}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2 pl-1 text-xs font-medium",
-        SURFACE[status],
+        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium",
         TEXT[status]
       )}
     >

@@ -20,7 +20,7 @@ Country packs: Slovakia, the Czech Republic, Poland, Germany, Hungary and Ukrain
 <a href="https://tallyproof-delta.vercel.app">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/review-dark.png">
-    <img src="https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/review-light.png" alt="The review page: a financial statement with one amount marked, next to the extracted fields and their pass, fail and unknown results">
+    <img src="https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/review-light.png" alt="The review page: a sample balance sheet with one amount marked, next to the queue of three values that need a look">
   </picture>
 </a>
 
@@ -138,8 +138,8 @@ group, so other packages can add countries.
 
 ## Review service
 
-A web page for reviewing results: the PDF on the left, the extracted fields on
-the right. Confirm a value or correct it. A correction runs the checks again. A
+A web page for reviewing results: the PDF on the left, a queue of the values
+that do not pass on the right. Confirm a value or correct it. A correction runs the checks again. A
 confirmation never changes a verdict. The model's original value is kept, and
 each action goes into an append-only, hash-chained log in SQLite.
 

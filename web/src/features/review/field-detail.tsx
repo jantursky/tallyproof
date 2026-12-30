@@ -8,7 +8,13 @@ import { CheckResultRow } from "@/features/review/check-result"
 import { CorrectForm } from "@/features/review/correct-form"
 import { EvidenceList } from "@/features/review/evidence-list"
 import type { ReviewAction } from "@/features/review/use-review"
-import type { CheckResult, Evidence, ReviewedField } from "@/lib/api"
+import {
+  DEMO_CORRECTIONS,
+  type CheckResult,
+  type Evidence,
+  type ReviewedField,
+} from "@/lib/api"
+import { cn } from "@/lib/utils"
 
 function ReviewNote({ field }: { field: ReviewedField }) {
   if (field.review === "open") return null
@@ -51,22 +57,60 @@ export function FieldDetail({
     }
   }
 
+  const printed = DEMO_CORRECTIONS[field.name]
+  const suggestion = printed === field.value ? undefined : printed
+  // A long value such as an IBAN does not fit on a button.
+  const short = (value: string) => (value.length <= 12 ? value : null)
+  const open = results.filter((result) => result.status !== "pass")
+  const passed = results.filter((result) => result.status === "pass")
+  const checks = (items: CheckResult[], label: string) => (
+    <ul className="grid gap-3" aria-label={label}>
+      {items.map((result, index) => (
+        <CheckResultRow key={index} result={result} showLabel />
+      ))}
+    </ul>
+  )
+
   return (
     <div className="grid gap-4 px-4 pt-1 pb-4">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="text-muted-foreground">Current value</dt>
-        <dd className="font-medium break-words tabular-nums">{field.value}</dd>
+      <dl className="flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
+        <div>
+          <dt className="text-muted-foreground">Current value</dt>
+          <dd
+            className={cn(
+              "font-semibold break-all",
+              short(field.value) ? "text-4xl" : "text-base",
+              field.status === "fail" && "text-fail"
+            )}
+          >
+            {field.value}
+          </dd>
+        </div>
+        {suggestion ? (
+          <div>
+            <dt className="text-muted-foreground">Printed in the document</dt>
+            <dd
+              className={cn(
+                "font-semibold break-all",
+                short(suggestion) ? "text-4xl" : "text-base"
+              )}
+            >
+              {suggestion}
+            </dd>
+          </div>
+        ) : null}
         {field.value !== field.model_value ? (
-          <>
+          <div>
             <dt className="text-muted-foreground">Model value</dt>
-            <dd className="break-words text-tertiary-foreground tabular-nums line-through">
+            <dd className="break-all text-tertiary-foreground line-through">
               {field.model_value}
             </dd>
-          </>
+          </div>
         ) : null}
       </dl>
       <ReviewNote field={field} />
       {error ? <ErrorNotice {...error} /> : null}
+      {open.length > 0 ? checks(open, "Checks") : null}
       {correcting ? (
         <CorrectForm
           field={field}
@@ -74,10 +118,25 @@ export function FieldDetail({
           onSave={(value) => void save(value)}
           onCancel={() => setCorrecting(false)}
         />
-      ) : (
-        <div className="flex gap-2">
+      ) : suggestion ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button disabled={busy} onClick={() => void save(suggestion)}>
+            Use {short(suggestion) ?? "printed value"}
+          </Button>
           <Button
-            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void onReview(field, { action: "confirm" })}
+          >
+            Keep {short(field.value) ?? "current value"}
+          </Button>
+          <Button variant="link" onClick={() => setCorrecting(true)}>
+            Type a value
+          </Button>
+        </div>
+      ) : (
+        <div className="flex gap-3">
+          <Button
             disabled={busy}
             onClick={() => void onReview(field, { action: "confirm" })}
           >
@@ -85,7 +144,6 @@ export function FieldDetail({
             Confirm
           </Button>
           <Button
-            size="sm"
             variant="outline"
             disabled={busy}
             onClick={() => setCorrecting(true)}
@@ -101,11 +159,14 @@ export function FieldDetail({
         active={activeEvidence}
         onSelect={onSelectEvidence}
       />
-      <ul className="grid gap-3 border-t pt-4" aria-label="Checks">
-        {results.map((result, index) => (
-          <CheckResultRow key={index} result={result} showLabel />
-        ))}
-      </ul>
+      {passed.length > 0 ? (
+        <details>
+          <summary className="cursor-pointer rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {passed.length} passed {passed.length === 1 ? "check" : "checks"}
+          </summary>
+          <div className="mt-3">{checks(passed, "Passed checks")}</div>
+        </details>
+      ) : null}
     </div>
   )
 }

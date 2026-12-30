@@ -76,6 +76,10 @@ export type ReviewRequest = {
 /** True in the static demo, where "@/lib/api" resolves to api.demo.ts. */
 export const DEMO: boolean = false
 export const DEMO_CORRECTIONS: Record<string, string> = {}
+/** The demo knows where each right value is printed. */
+export const DEMO_EVIDENCE: Record<string, Evidence[]> = {}
+/** Readable names of the fields. A field without one is shown by its name. */
+export const FIELD_LABELS: Record<string, string> = {}
 
 export class ApiError extends Error {
   constructor(

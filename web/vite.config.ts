@@ -92,6 +92,18 @@ const demoPage: Plugin = {
         children: JSON.stringify(DEMO_JSON_LD),
       },
       { tag: "meta", attrs: { name: "description", content: DEMO_TEXT } },
+      // Search console ownership. The tags must stay, or verification lapses.
+      {
+        tag: "meta",
+        attrs: {
+          name: "google-site-verification",
+          content: "P34Boxaj5G7j78bWflx1tyoRBMkodNqIJ6tMtGDKHLE",
+        },
+      },
+      {
+        tag: "meta",
+        attrs: { name: "msvalidate.01", content: "AF160BCB80265378A629E6DDC77BF40C" },
+      },
       { tag: "link", attrs: { rel: "canonical", href: DEMO_URL } },
       { tag: "meta", attrs: { property: "og:title", content: DEMO_TITLE } },
       { tag: "meta", attrs: { property: "og:description", content: DEMO_TEXT } },

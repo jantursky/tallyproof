@@ -1,23 +1,10 @@
-import { useState, type KeyboardEvent } from "react"
+import { useState } from "react"
 
 import { FieldFilter, type StatusFilter } from "@/features/review/field-filter"
 import { FieldRow } from "@/features/review/field-row"
+import { moveFocus } from "@/features/review/move-focus"
 import type { ReviewAction } from "@/features/review/use-review"
-import type { CheckResult, Evidence, ReviewedField } from "@/lib/api"
-
-function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-  const target = event.target as HTMLElement
-  if (!step || !target.matches("[data-field-button]")) return
-  const buttons = [
-    ...event.currentTarget.querySelectorAll<HTMLElement>("[data-field-button]"),
-  ]
-  const next = buttons[buttons.indexOf(target) + step]
-  if (!next) return
-  event.preventDefault()
-  next.focus()
-  next.click()
-}
+import { FIELD_LABELS, type CheckResult, type Evidence, type ReviewedField } from "@/lib/api"
 
 type FieldListProps = {
   fields: ReviewedField[]
@@ -48,7 +35,7 @@ export function FieldList({
     (field) =>
       field.name === selected ||
       ((status === "all" || field.status === status) &&
-        `${field.name} ${field.value}`.toLowerCase().includes(needle))
+        `${field.name} ${FIELD_LABELS[field.name] ?? ""} ${field.value}`.toLowerCase().includes(needle))
   )
   const tabStop = visible.some((field) => field.name === selected)
     ? selected

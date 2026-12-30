@@ -28,7 +28,10 @@ Requests are only accepted with a `Host` header of `127.0.0.1`, `localhost` or o
 
 ## Review page
 
-The page shows the PDF on the left and the extracted fields on the right. Build
+The page shows the PDF on the left. On the right is a queue of the values that
+do not pass, fails first. A value that fails only because it shares a sum with a
+wrong one is counted under that one. "Show all" lists every field, and the audit
+log and the checks of the whole document are at the bottom of the panel. Build
 it once, then point `serve` at the result:
 
 ```sh

@@ -2,12 +2,16 @@ import type { RefObject } from "react"
 
 import { ThemeMenu } from "@/components/theme-menu"
 import { Input } from "@/components/ui/input"
+import { DemoLinks } from "@/features/documents/demo-links"
+import { DEMO } from "@/lib/api"
 
 type HeaderProps = {
   reviewer: string
   reviewerInput: RefObject<HTMLInputElement | null>
   reviewerMissing: boolean
   onReviewerChange: (name: string) => void
+  /** The open document names itself here. */
+  titleSlot: (element: HTMLDivElement | null) => void
 }
 
 export function Header({
@@ -15,9 +19,10 @@ export function Header({
   reviewerInput,
   reviewerMissing,
   onReviewerChange,
+  titleSlot,
 }: HeaderProps) {
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b px-4 py-2">
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b px-4">
       <a
         href="#/"
         className="flex items-center gap-2 rounded-sm text-base font-semibold tracking-[-0.025em] outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -26,9 +31,20 @@ export function Header({
           <path className="fill-(--logo-bars)" d="M57 78L73 69V136L62 143L57 140ZM82 78L98 69V120L82 130ZM82 167L98 154V170L82 179ZM107 78L123 69V104L107 113ZM107 146L123 133V170L107 179ZM132 78L148 69V87L132 97ZM132 127L148 113V170L132 179Z" />
           <path className="fill-(--logo-check)" d="M34 132L62 149L170 80L171 87L60 178Z" />
         </svg>
-        Tallyproof
+        <span className="max-sm:sr-only">Tallyproof</span>
       </a>
-      <div className="relative ml-auto flex items-center gap-2">
+      <div ref={titleSlot} className="min-w-0 border-l pl-2 empty:hidden" />
+      {DEMO ? (
+        <>
+          <p className="truncate text-muted-foreground max-lg:hidden">
+            Demo with invented data, nothing is uploaded
+          </p>
+          <div className="ml-auto flex items-center gap-4">
+            <DemoLinks />
+          </div>
+        </>
+      ) : (
+        <div className="relative ml-auto flex items-center gap-2">
         <label htmlFor="reviewer" className="text-muted-foreground max-sm:sr-only">
           Reviewer
         </label>
@@ -54,6 +70,7 @@ export function Header({
           </p>
         ) : null}
       </div>
+      )}
       <ThemeMenu />
     </header>
   )

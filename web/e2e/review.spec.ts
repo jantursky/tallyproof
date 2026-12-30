@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs"
 
-import { expect, fieldRow, pdfWithoutFonts, status, test, upload } from "./fixtures"
+import {
+  expect,
+  fieldRow,
+  pdfWithoutFonts,
+  showAll,
+  status,
+  test,
+  upload,
+} from "./fixtures"
 
 const WRONG = { "bs.003.current": "512" }
 
@@ -10,7 +18,12 @@ test("a reviewer corrects a wrong value, confirms another and reads the log", as
   await upload(page, WRONG)
   await page.getByLabel("Reviewer").fill("Jana")
 
+  // The wrong value leads the queue; the rows that only share its sum wait.
+  await expect(status(page, "bs.003.current")).toHaveText("Fail")
+  await expect(fieldRow(page, "bs.002.current")).toHaveCount(0)
+  await showAll(page)
   const wrong = fieldRow(page, "bs.002.current")
+  await wrong.getByRole("button").first().click()
   await expect(wrong).toContainText("6376 computed")
   await expect(status(page, "bs.002.current")).toHaveText("Fail")
   const highlight = page.locator('[data-testid="highlight"][data-active="true"]')
@@ -37,7 +50,7 @@ test("a reviewer corrects a wrong value, confirms another and reads the log", as
   await expect(unknown).toContainText("The result is still Unknown")
   await expect(status(page, "ico")).toHaveText("Unknown")
 
-  await page.getByRole("tab", { name: "Audit log" }).click()
+  await page.getByRole("button", { name: "Audit log" }).click()
   await expect(page.getByText("Chain intact")).toBeVisible()
   const entries = page.getByRole("list", { name: "Log entries" }).locator("li")
   await expect(entries).toHaveCount(3)
@@ -123,6 +136,7 @@ test("works with a keyboard, on a narrow screen and in the dark theme", async ({
 }) => {
   await page.setViewportSize({ width: 375, height: 740 })
   await upload(page)
+  await showAll(page)
   await fieldRow(page, "ico").getByRole("button").first().focus()
   await page.keyboard.press("ArrowDown")
   await expect(status(page, "iban")).toHaveText("Pass")
@@ -154,6 +168,7 @@ test("the viewer scrolls to a value on a rotated page", async ({ page }) => {
   // Turned by 90 degrees, a large x is near the bottom of the page shown.
   await upload(page, {}, pdfWithoutFonts({ x: 560, y: 40, rotate: 90 }))
   const field = fieldRow(page, "bs.001.current")
+  await showAll(page)
   await page.getByRole("searchbox", { name: "Search fields" }).fill("bs.001.current")
   await field.getByRole("button").first().click()
   const highlight = page.locator('[data-testid="highlight"][data-active="true"]')

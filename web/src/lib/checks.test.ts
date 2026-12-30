@@ -1,7 +1,12 @@
 import { expect, test } from "vitest"
 
-import { errorMessage, type CheckResult } from "@/lib/api"
-import { documentChecks, resultsByField, toPercentBox } from "@/lib/checks"
+import { errorMessage, type CheckResult, type ReviewedField } from "@/lib/api"
+import {
+  documentChecks,
+  resultsByField,
+  reviewQueue,
+  toPercentBox,
+} from "@/lib/checks"
 
 function result(
   check: string,
@@ -52,4 +57,58 @@ test("error messages come from the response when it has one", () => {
   expect(errorMessage(400, { detail: "bad file" })).toBe("bad file")
   expect(errorMessage(422, { detail: [{ msg: "too long" }] })).toBe("too long")
   expect(errorMessage(500, null)).toBe("The server returned error 500.")
+})
+
+function field(
+  name: string,
+  status: ReviewedField["status"],
+  review: ReviewedField["review"] = "open"
+): ReviewedField {
+  return {
+    name,
+    type: "amount",
+    value: "1",
+    model_value: "1",
+    page: 1,
+    status,
+    review,
+    reviewer: null,
+  }
+}
+
+test("rows of a failing sum wait for the row that is wrong by itself", () => {
+  const results = resultsByField([
+    result("source", "fail", ["b"]),
+    result("sum", "fail", ["a", "b", "total"]),
+    result("identifier", "unknown", ["id"]),
+  ])
+  const fields = [
+    field("id", "unknown"),
+    field("a", "fail"),
+    field("b", "fail"),
+    field("total", "fail"),
+    field("fine", "pass"),
+  ]
+  const queue = reviewQueue(fields, results)
+  expect(queue.tasks.map((f) => f.name)).toEqual(["b", "id"])
+  expect(queue.dependents.map((f) => f.name)).toEqual(["a", "total"])
+})
+
+test("a sum with no culprit leaves every row in the queue", () => {
+  const results = resultsByField([result("sum", "fail", ["a", "total"])])
+  const queue = reviewQueue([field("a", "fail"), field("total", "fail")], results)
+  expect(queue.tasks).toHaveLength(2)
+  expect(queue.dependents).toHaveLength(0)
+})
+
+test("rows come back once the wrong value is kept", () => {
+  const results = resultsByField([
+    result("source", "fail", ["b"]),
+    result("sum", "fail", ["a", "b"]),
+  ])
+  const queue = reviewQueue(
+    [field("a", "fail"), field("b", "fail", "confirmed")],
+    results
+  )
+  expect(queue.tasks).toHaveLength(2)
 })

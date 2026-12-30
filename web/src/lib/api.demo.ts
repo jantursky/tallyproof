@@ -1,11 +1,12 @@
 // Stands in for "@/lib/api" in the static demo (see vite.config.ts). Every check
 // result comes from data precomputed by scripts/make_demo.py with the library.
 import data from "../../demo/data.json"
-import samplePdf from "../../../examples/sk_micro.pdf?url&no-inline"
+import samplePdf from "../../demo/sample_statement.pdf?url&no-inline"
 import {
   ApiError,
   type DocumentSummary,
   type DocumentView,
+  type Evidence,
   type Log,
   type LogEntry,
   type ReviewRequest,
@@ -15,6 +16,8 @@ export * from "./api"
 
 export const DEMO = true
 export const DEMO_CORRECTIONS: Record<string, string> = data.corrections
+export const DEMO_EVIDENCE = data.evidence as Record<string, Evidence[]>
+export const FIELD_LABELS: Record<string, string> = data.labels
 
 const views = data.views as unknown as Record<string, DocumentView>
 const names = Object.keys(DEMO_CORRECTIONS)

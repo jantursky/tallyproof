@@ -7,26 +7,31 @@ test("the demo works without a server and takes only the prepared corrections", 
   page.on("request", (request) => requests.push(request.url()))
   await page.goto("/")
   await expect(
-    page.getByRole("heading", { name: "sk_micro.pdf" })
+    page.getByRole("heading", { name: "sample_statement.pdf" })
   ).toBeVisible()
-  const search = page.getByRole("searchbox", { name: "Search fields" })
-  await search.fill("bs.002.current")
-  await page.locator('[data-field="bs.002.current"]').getByRole("button").first().click()
+  await expect(
+    page.getByRole("heading", { name: "3 things need you" })
+  ).toBeVisible()
   await expect(page.locator('[data-testid="highlight"]').first()).toBeVisible({
     timeout: 15_000,
   })
-  await search.fill("bs.003.current")
-  const field = page.locator('[data-field="bs.003.current"]')
-  await field.getByRole("button").first().click()
-  await field.getByRole("button", { name: "Correct" }).click()
-  await field.getByLabel("Correct value").fill("999")
-  await field.getByRole("button", { name: "Save correction" }).click()
-  await expect(field).toContainText("it can only correct")
-  await field.getByLabel("Correct value").fill("511")
-  await field.getByRole("button", { name: "Save correction" }).click()
-  await expect(field).toContainText("Corrected by Visitor")
+  const cash = page.locator('[data-field="003.current"]')
+  await cash.getByRole("button", { name: "Type a value" }).click()
+  await cash.getByLabel("Correct value").fill("999")
+  await cash.getByRole("button", { name: "Save correction" }).click()
+  await expect(cash).toContainText("it can only correct")
+  await cash.getByRole("button", { name: "Cancel" }).click()
+  await cash.getByRole("button", { name: "Use 511" }).click()
+  await expect(cash).toContainText("Corrected by Visitor")
 
-  await page.getByRole("tab", { name: "Audit log" }).click()
+  const iban = page.locator('[data-field="iban"]')
+  await iban.getByRole("button").first().click()
+  await iban.getByRole("button", { name: "Use printed value" }).click()
+  await expect(
+    page.getByRole("heading", { name: "1 thing needs you" })
+  ).toBeVisible()
+
+  await page.getByRole("button", { name: "Audit log" }).click()
   await expect(page.getByText("From 512 to 511")).toBeVisible()
   expect(requests.filter((url) => url.includes("/api/"))).toEqual([])
   expect(
@@ -42,6 +47,7 @@ test("the demo can be copied into a project and found", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/")
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.getByRole("button", { name: "Install" }).click()
   await page.getByRole("button", { name: /uv add/ }).click()
   expect(await clipboard()).toBe(
     "uv add git+https://github.com/jantursky/tallyproof"
@@ -63,6 +69,6 @@ test("the demo can be copied into a project and found", async ({
 test("the demo lists its document and offers no upload", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("link", { name: "Back to documents" }).click()
-  await expect(page.getByRole("link", { name: /sk_micro\.pdf/ })).toBeVisible()
+  await expect(page.getByRole("link", { name: /sample_statement\.pdf/ })).toBeVisible()
   await expect(page.getByRole("button", { name: "Upload" })).toHaveCount(0)
 })

@@ -63,6 +63,9 @@ export async function upload(
   ).toBeVisible()
 }
 
+export const showAll = (page: Page) =>
+  page.getByRole("button", { name: "Show all" }).click()
+
 export const fieldRow = (page: Page, name: string) =>
   page.locator(`[data-field="${name}"]`)
 

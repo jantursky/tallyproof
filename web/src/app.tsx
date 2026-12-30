@@ -1,7 +1,6 @@
 import { useRef, useState } from "react"
 
 import { Header } from "@/components/header"
-import { DemoNotice } from "@/features/documents/demo-notice"
 import { DocumentsPage } from "@/features/documents/documents-page"
 import { ReviewPage } from "@/features/review/review-page"
 import { useDocumentId } from "@/hooks/use-route"
@@ -16,6 +15,7 @@ export function App() {
   )
   const [reviewerMissing, setReviewerMissing] = useState(false)
   const reviewerInput = useRef<HTMLInputElement>(null)
+  const [titleSlot, setTitleSlot] = useState<HTMLDivElement | null>(null)
 
   function requireReviewer(): string | null {
     const name = reviewer.trim()
@@ -28,6 +28,7 @@ export function App() {
   return (
     <div className="flex h-dvh flex-col">
       <Header
+        titleSlot={setTitleSlot}
         reviewer={reviewer}
         reviewerInput={reviewerInput}
         reviewerMissing={reviewerMissing}
@@ -36,13 +37,13 @@ export function App() {
           setReviewerMissing(false)
         }}
       />
-      {DEMO ? <DemoNotice /> : null}
       {documentId === null ? (
         <DocumentsPage />
       ) : (
         <ReviewPage
           key={documentId}
           documentId={documentId}
+          titleSlot={titleSlot}
           requireReviewer={requireReviewer}
         />
       )}
