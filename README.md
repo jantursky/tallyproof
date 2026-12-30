@@ -1,0 +1,179 @@
+# Document Check: Tallyproof
+
+[![CI](https://github.com/jantursky/tallyproof/actions/workflows/ci.yml/badge.svg)](https://github.com/jantursky/tallyproof/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/jantursky/tallyproof/graph/badge.svg)](https://codecov.io/gh/jantursky/tallyproof)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Tallyproof checks data that an LLM extracted from financial statements. It does
+not trust the model: every check is deterministic and answers `pass`, `fail` or
+`unknown`, with a reason and the place in the document. `unknown` is never turned
+into `pass`. It runs offline and calls no model.
+
+Country packs: Slovakia, the Czech Republic, Poland, Germany, Hungary and Ukraine.
+
+## Quickstart
+
+Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+
+```sh
+git clone https://github.com/jantursky/tallyproof
+cd tallyproof
+uv sync
+uv run tallyproof check examples/sk_micro.json --pdf examples/sk_micro.pdf
+```
+
+The example is a synthetic Slovak micro-unit statement:
+
+```
+Document: UNKNOWN
+  UNKNOWN identifier/rule_unverified ico: no official publication of the IČO check digit algorithm was found
+388 of 389 checks passed
+```
+
+Add `--json` for the full report. Exit code: `0` pass, `1` fail, `2` unknown,
+`3` the input could not be read.
+
+## Input
+
+```json
+{
+  "country": "SK",
+  "form": "sk.uc_muj.statements",
+  "period": { "end": "2025-12-31", "previous_end": "2024-12-31" },
+  "fields": [
+    { "name": "iban", "type": "iban", "value": "GB82WEST12345698765432", "page": 1 },
+    { "name": "bs.001.current", "type": "amount", "value": "12345", "text": "12 345", "page": 1 }
+  ]
+}
+```
+
+- `value` is canonical (`-1234.56`, `2025-12-31`) and a string or an integer.
+  Floats are rejected. `text` is what is printed.
+- Amounts are given as printed, not multiplied by the unit.
+- Field types: `amount`, `date`, `text`, `company_id`, `tax_id`, `vat_id`, `iban`.
+- Amounts are named `<row>.<column>`; columns are usually `current` and `previous`.
+- `relations` declares your own sums:
+  `{ "total": "a", "plus": ["b", "c"], "minus": [] }`.
+- `tolerance` is how far a sum may be off. The default is `0`.
+- `unit` (1, 1000 or 1000000) is compared with what the document states.
+
+## From Python
+
+```python
+from tallyproof import Document, Extraction, verify
+
+extraction = Extraction.model_validate_json(open("examples/sk_micro.json", "rb").read())
+report = verify(extraction, Document.from_pdf("examples/sk_micro.pdf"))
+
+for result in report.results:
+    if result.status != "pass":
+        print(result.check, result.reason, result.message, result.evidence)
+```
+
+## What is checked
+
+| Check | Pass means |
+| --- | --- |
+| `source` | The value is printed in the document, on the stated page |
+| `format` | The printed text, read with the country's number and date rules, equals the value |
+| `identifier` | A confirmed format or check-digit rule holds (existence is not checked) |
+| `script` | Fails on words mixing Latin and Cyrillic letters |
+| `sum` | A subtotal or identity adds up within the tolerance |
+| `unit` | The document states the unit, and it matches |
+| `period` | The two periods are in order |
+
+## Forms
+
+| Form | Sums |
+| --- | --- |
+| `sk.uc_muj.balance_sheet`, `.income_statement`, `.statements` | Rows of the micro-unit form Úč MÚJ |
+| `sk.uc_pod.balance_sheet`, `.income_statement`, `.statements` | Rows of the small and large unit form Úč POD |
+| `cz.500_2002.balance_sheet`, `.statements_by_nature`, `.statements_by_function` | Only the identities of decree 500/2002 § 4(10) |
+| `pl.uor.balance_sheet` | Equity equals assets less liabilities |
+| `pl.uor.income_by_nature`, `.income_by_function`, `pl.uor_small.*`, `pl.uor_micro.income` | Result lines of annexes 1, 4 and 5 |
+| `hu.c2000.balance_sheet_b` | Rows F and G of balance sheet "B" |
+| `hu.c2000.income_by_nature`, `.income_by_function` | Subtotals of the income statement |
+| `ua.psbo1.*`, `ua.psbo25_small.*`, `ua.psbo25_micro.*` | Control formulas of forms 1, 2, 1-м, 2-м, 1-мс, 2-мс |
+
+Germany has no built-in sums. Declare them in `relations`.
+
+| Country | Row names |
+| --- | --- |
+| SK | `bs.001`, `is.001` |
+| CZ | `aktiva.001`, `pasiva.001`, `vzz.055` |
+| PL | `aktywa.razem`, `pasywa.A`, `rzis.C` |
+| HU | `merleg.F`, `er.I`, `er.01` |
+| UA | `f1.1300`, `f2.2090` |
+
+Sources and validity dates are in the docstrings of `src/tallyproof/packs/`.
+
+### Identifiers
+
+| Country | Can pass or fail | Fails on a wrong format, otherwise `unknown` | Always `unknown` |
+| --- | --- | --- | --- |
+| SK | | IČ DPH | IČO, DIČ |
+| CZ | IČO, DIČ of a company | | other DIČ |
+| PL | | NIP, REGON, KRS number | |
+| DE | IdNr (pass only) | USt-IdNr | Steuernummer, register number |
+| HU | adószám, community VAT number | cégjegyzékszám | |
+| UA | | ЄДРПОУ, РНОКПП | ІПН |
+
+IBAN can pass or fail in every country.
+
+A pack is a `tallyproof.Pack` registered in the `tallyproof.packs` entry point
+group, so other packages can add countries.
+
+## Scans
+
+```sh
+uv sync --extra ocr
+uv run tallyproof check extraction.json --pdf scan.pdf --ocr slk
+```
+
+This needs [Tesseract](https://tesseract-ocr.github.io/) and its language data
+(`slk`, `ces`, `pol`, `deu`, `hun`, `ukr`). OCR can miss text, so a value it
+does not find on a scan is `unknown`.
+
+## Limitations
+
+- A pass is not proof that the value is right. `source` finds the value
+  somewhere on the page. It does not know whether it came from the right row or
+  column. Sums catch many such mistakes, not all.
+- When a sign, bracket or currency symbol makes a printed number unclear, the
+  answer is `unknown`.
+- Hidden text is only partly detected: white, tiny and off-page text is ignored,
+  but text drawn in invisible render mode or covered by a shape is not noticed.
+- Sums are compared exactly unless you set `tolerance`. Statements rounded to
+  whole units may need one.
+- Identifiers without an official rule stay `unknown`.
+- Czech subtotals and German sums are not built in, because no official text used
+  here states them.
+- Hungarian forms follow the 2015 text of the annexes. Later amendments were not
+  checked.
+- A printed blank cell is not recognised. A row you do not extract makes its sum
+  `unknown`.
+- Layout handling is simple: rotated pages, multi-column text and merged cells
+  may not be read correctly.
+- Only the forms listed above are covered. Abbreviated and consolidated
+  statements, cash flow and changes in equity are not.
+- This is not accounting, audit or legal advice.
+- What is left out, and why: [TODO.md](TODO.md).
+
+## Similar projects
+
+- [fieldproof](https://github.com/antonsoo/fieldproof): links extracted fields to
+  the words they came from, with a review interface.
+- [groundgate](https://github.com/mohanraj00/groundgate): admits, flags or rejects
+  extracted facts and keeps receipts.
+- [python-stdnum](https://github.com/arthurdejong/python-stdnum): validates many
+  national identifiers. Tallyproof uses it (LGPL-2.1-or-later).
+
+## Development
+
+```sh
+uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
+```
+
+## License
+
+[MIT](LICENSE). The test font in `tests/fonts` has its own license.

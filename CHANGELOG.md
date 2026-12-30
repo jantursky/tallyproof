@@ -1,0 +1,11 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
+
+## [Unreleased]
+
+### Added
+- Core checks with `pass`, `fail` and `unknown` results and evidence.
+- Country packs for Slovakia, the Czech Republic, Poland, Germany, Hungary and
+  Ukraine.
+- `tallyproof check` command, optional OCR.

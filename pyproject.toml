@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tallyproof"
+version = "1.0.0"
+description = "Deterministic checks for data extracted from financial statements: pass, fail or unknown, with evidence."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Jan Tursky", email = "jan.tursky@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pdfplumber>=0.11.11",
+    "pydantic>=2.14",
+    "python-stdnum>=2.2",
+]
+
+[project.optional-dependencies]
+ocr = ["pytesseract>=0.3.13"]
+
+[project.scripts]
+tallyproof = "tallyproof.cli:main"
+
+[project.entry-points."tallyproof.packs"]
+sk = "tallyproof.packs.sk:PACK"
+cz = "tallyproof.packs.cz:PACK"
+de = "tallyproof.packs.de:PACK"
+hu = "tallyproof.packs.hu:PACK"
+pl = "tallyproof.packs.pl:PACK"
+ua = "tallyproof.packs.ua:PACK"
+
+[project.urls]
+Homepage = "https://github.com/jantursky/tallyproof"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5",
+    "pytesseract>=0.3.13",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "reportlab>=5.2",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "scripts"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["stdnum.*", "pdfplumber.*", "reportlab.*", "pytesseract.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "--cov=tallyproof --cov-branch --cov-report=term-missing"
+testpaths = ["tests"]
+
+[tool.coverage.report]
+fail_under = 90
