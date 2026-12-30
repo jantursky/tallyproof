@@ -1,4 +1,9 @@
+import { CopyPill } from "@/features/documents/copy-pill"
 import { DEMO_CORRECTIONS } from "@/lib/api"
+
+const INSTALL = "uv add git+https://github.com/jantursky/tallyproof"
+const PROMPT =
+  "Read https://tallyproof-delta.vercel.app/llms.txt and add checks for data extracted from financial statements to this Python project with Tallyproof."
 
 const LINK = "font-medium underline underline-offset-4"
 
@@ -26,6 +31,10 @@ export function DemoNotice() {
       <a className={LINK} href="https://github.com/jantursky/tallyproof">
         GitHub
       </a>
+      <div className="mt-2 flex flex-wrap gap-2 text-foreground">
+        <CopyPill label={INSTALL} prefix="$" text={INSTALL} />
+        <CopyPill label="Copy prompt for AI" text={PROMPT} />
+      </div>
     </aside>
   )
 }

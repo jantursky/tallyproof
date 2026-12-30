@@ -1,0 +1,46 @@
+# Tallyproof
+
+> Deterministic checks for data that a model extracted from financial statements. Each check answers pass, fail or unknown, with a reason and the place in the document. It runs offline and calls no model.
+
+Python 3.12 or newer. Country packs: SK, CZ, PL, DE, HU, UA. MIT license.
+
+## Install
+
+Not on PyPI yet, so install from GitHub:
+
+```bash
+uv add git+https://github.com/jantursky/tallyproof
+```
+
+## Use
+
+```python
+from tallyproof import Document, Extraction, verify
+
+extraction = Extraction.model_validate_json(open("extraction.json", "rb").read())
+report = verify(extraction, Document.from_pdf("statement.pdf"))
+print(report.status)
+for result in report.results:
+    if result.status != "pass":
+        print(result.status, result.check, result.fields, result.message)
+```
+
+The same from the command line: `tallyproof check extraction.json --pdf statement.pdf`.
+Exit code: 0 pass, 1 fail, 2 unknown, 3 the input could not be read.
+
+## Rules for using the results
+
+- `unknown` is not a pass. Send it to a person, together with `fail`.
+- A pass is not proof that a value is right.
+- Amounts are strings such as "-1234.56", dates "2025-12-31". Floats are rejected.
+
+## Extraction format
+
+A JSON object with `country`, `fields` (each with `name`, `type`, `value`, and optionally `text` as printed and `page`), and optionally `form`, `relations`, `unit`, `tolerance` and `period`. Field types: amount, date, text, company_id, tax_id, vat_id, iban. Amount names are `<row>.<column>`, for example `001.current`.
+
+## Links
+
+- Documentation: https://tallyproof-docs.vercel.app
+- Full documentation as text: https://tallyproof-docs.vercel.app/llms-full.txt
+- Source: https://github.com/jantursky/tallyproof
+- Demo of the review page: https://tallyproof-delta.vercel.app

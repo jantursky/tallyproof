@@ -34,6 +34,32 @@ test("the demo works without a server and takes only the prepared corrections", 
   ).toEqual([])
 })
 
+test("the demo can be copied into a project and found", async ({
+  page,
+  context,
+  request,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/")
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.getByRole("button", { name: /uv add/ }).click()
+  expect(await clipboard()).toBe(
+    "uv add git+https://github.com/jantursky/tallyproof"
+  )
+  await page.getByRole("button", { name: "Copy prompt for AI" }).click()
+  expect(await clipboard()).toContain("/llms.txt and add")
+  await expect(page.getByRole("status").filter({ hasText: "Copied" })).not.toHaveCount(0)
+
+  const html = await (await request.get("/")).text()
+  for (const part of ['rel="canonical"', "og:image", "application/ld+json", "<noscript>"]) {
+    expect(html).toContain(part)
+  }
+  for (const path of ["/llms.txt", "/robots.txt", "/sitemap.xml", "/apple-touch-icon.png"]) {
+    expect((await request.get(path)).ok()).toBe(true)
+  }
+  expect(await (await request.get("/llms.txt")).text()).toContain("# Tallyproof")
+})
+
 test("the demo lists its document and offers no upload", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("link", { name: "Back to documents" }).click()

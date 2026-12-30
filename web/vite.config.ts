@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -40,11 +41,56 @@ const DEMO_TEXT =
 const DEMO_IMAGE =
   "https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/social-preview-light.png"
 
+const file = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+
+const { version } = JSON.parse(readFileSync(file("./package.json"), "utf8")) as {
+  version: string
+}
+
+const DEMO_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: "Tallyproof",
+  description: DEMO_TEXT,
+  version,
+  programmingLanguage: "Python",
+  license: "https://opensource.org/license/mit",
+  codeRepository: "https://github.com/jantursky/tallyproof",
+  url: DEMO_URL,
+  author: { "@type": "Person", name: "Jan Tursky", url: "https://jantursky.com" },
+}
+
+/** Files that only the public demo serves. */
+const DEMO_FILES: Record<string, () => string | Buffer> = {
+  "llms.txt": () => readFileSync(file("./demo/llms.txt")),
+  "apple-touch-icon.png": () =>
+    readFileSync(file("../apps/docs/public/apple-touch-icon.png")),
+  "robots.txt": () => `User-agent: *\nAllow: /\nSitemap: ${DEMO_URL}sitemap.xml\n`,
+  "sitemap.xml": () =>
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${DEMO_URL}</loc></url></urlset>\n`,
+}
+
+// Crawlers that run no JavaScript still get the description and the command.
+const DEMO_NOSCRIPT = `<noscript><h1>${DEMO_TITLE}</h1><p>${DEMO_TEXT}</p><pre>uv add git+https://github.com/jantursky/tallyproof</pre><p><a href="/llms.txt">llms.txt</a> · <a href="https://tallyproof-docs.vercel.app">Documentation</a> · <a href="https://github.com/jantursky/tallyproof">GitHub</a></p></noscript>`
+
 const demoPage: Plugin = {
   name: "demo-page",
+  generateBundle() {
+    for (const [fileName, content] of Object.entries(DEMO_FILES)) {
+      this.emitFile({ type: "asset", fileName, source: content() })
+    }
+  },
   transformIndexHtml: (html) => ({
-    html: html.replace("<title>Tallyproof</title>", `<title>${DEMO_TITLE}</title>`),
+    html: html
+      .replace("<title>Tallyproof</title>", `<title>${DEMO_TITLE}</title>`)
+      .replace('<div id="root"></div>', `<div id="root"></div>${DEMO_NOSCRIPT}`),
     tags: [
+      { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+      {
+        tag: "script",
+        attrs: { type: "application/ld+json" },
+        children: JSON.stringify(DEMO_JSON_LD),
+      },
       { tag: "meta", attrs: { name: "description", content: DEMO_TEXT } },
       { tag: "link", attrs: { rel: "canonical", href: DEMO_URL } },
       { tag: "meta", attrs: { property: "og:title", content: DEMO_TITLE } },
@@ -55,8 +101,6 @@ const demoPage: Plugin = {
     ],
   }),
 }
-
-const file = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig(({ mode }) => ({
   plugins: [

@@ -1,6 +1,9 @@
 import json
+import shutil
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
@@ -19,3 +22,16 @@ def test_the_planted_mistakes_fail_and_their_corrections_pass() -> None:
         assert next(f for f in start["fields"] if f["name"] == name)["status"] == "fail"
         assert next(f for f in done["fields"] if f["name"] == name)["status"] == "pass"
     assert done["status"] == "unknown"
+
+
+def test_the_snippet_in_llms_txt_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = Path(__file__).parent.parent
+    text = (root / "web" / "demo" / "llms.txt").read_text(encoding="utf-8")
+    code = text.partition("```python\n")[2].partition("```")[0]
+    shutil.copy(root / "examples" / "sk_micro.json", tmp_path / "extraction.json")
+    shutil.copy(root / "examples" / "sk_micro.pdf", tmp_path / "statement.pdf")
+    monkeypatch.chdir(tmp_path)
+    exec(compile(code, "llms.txt", "exec"), {})
+    assert capsys.readouterr().out.startswith("unknown")
