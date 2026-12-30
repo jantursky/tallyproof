@@ -71,7 +71,7 @@ const DEMO_FILES: Record<string, () => string | Buffer> = {
 }
 
 // Crawlers that run no JavaScript still get the description and the command.
-const DEMO_NOSCRIPT = `<noscript><h1>${DEMO_TITLE}</h1><p>${DEMO_TEXT}</p><pre>uv add git+https://github.com/jantursky/tallyproof</pre><p><a href="/llms.txt">llms.txt</a> · <a href="https://tallyproof-docs.vercel.app">Documentation</a> · <a href="https://github.com/jantursky/tallyproof">GitHub</a></p></noscript>`
+const DEMO_NOSCRIPT = `<noscript><h1>${DEMO_TITLE}</h1><p>${DEMO_TEXT}</p><pre>uv add tallyproof</pre><p><a href="/llms.txt">llms.txt</a> · <a href="https://tallyproof-docs.vercel.app">Documentation</a> · <a href="https://github.com/jantursky/tallyproof">GitHub</a></p></noscript>`
 
 const demoPage: Plugin = {
   name: "demo-page",

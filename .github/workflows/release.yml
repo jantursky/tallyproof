@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tallyproof/
+    permissions:
+      contents: read
+      id-token: write # trusted publishing, no token is stored anywhere
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - name: The tag must match the package version
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv sync --locked --extra ocr --extra server
+      - run: uv run pytest
+      - run: uv build
+      - run: uv publish --trusted-publishing always

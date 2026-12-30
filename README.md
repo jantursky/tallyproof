@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/jantursky/tallyproof/actions/workflows/ci.yml/badge.svg)](https://github.com/jantursky/tallyproof/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/jantursky/tallyproof/graph/badge.svg)](https://codecov.io/gh/jantursky/tallyproof)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jantursky/tallyproof/blob/main/LICENSE)
 
 Tallyproof checks data that an LLM extracted from financial statements. It does
 not trust the model: every check is deterministic and answers `pass`, `fail` or
@@ -27,6 +27,12 @@ Country packs: Slovakia, the Czech Republic, Poland, Germany, Hungary and Ukrain
 ## Quickstart
 
 Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv add tallyproof      # or: pip install tallyproof
+```
+
+To try it on the sample statement, clone the repository:
 
 ```sh
 git clone https://github.com/jantursky/tallyproof
@@ -242,7 +248,7 @@ does not find on a scan is `unknown`.
 - Only the forms listed above are covered. Abbreviated and consolidated
   statements, cash flow and changes in equity are not.
 - This is not accounting, audit or legal advice.
-- What is left out, and why: [TODO.md](TODO.md).
+- What is left out, and why: [TODO.md](https://github.com/jantursky/tallyproof/blob/main/TODO.md).
 
 ## Similar projects
 
@@ -344,4 +350,4 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pyt
 
 ## License
 
-[MIT](LICENSE). The test font in `tests/fonts` has its own license.
+[MIT](https://github.com/jantursky/tallyproof/blob/main/LICENSE). The test font in `tests/fonts` has its own license.

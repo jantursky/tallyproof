@@ -6,10 +6,8 @@ Python 3.12 or newer. Country packs: SK, CZ, PL, DE, HU, UA. MIT license.
 
 ## Install
 
-Not on PyPI yet, so install from GitHub:
-
 ```bash
-uv add git+https://github.com/jantursky/tallyproof
+uv add tallyproof
 ```
 
 ## Use

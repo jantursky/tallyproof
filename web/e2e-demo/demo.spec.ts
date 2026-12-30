@@ -50,7 +50,7 @@ test("the demo can be copied into a project and found", async ({
   await page.getByRole("button", { name: "Install" }).click()
   await page.getByRole("button", { name: /uv add/ }).click()
   expect(await clipboard()).toBe(
-    "uv add git+https://github.com/jantursky/tallyproof"
+    "uv add tallyproof"
   )
   await page.getByRole("button", { name: "Copy prompt for AI" }).click()
   expect(await clipboard()).toContain("/llms.txt and add")

@@ -6,7 +6,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-const INSTALL = "uv add git+https://github.com/jantursky/tallyproof"
+const INSTALL = "uv add tallyproof"
 const PROMPT =
   "Read https://tallyproof-delta.vercel.app/llms.txt and add checks for data extracted from financial statements to this Python project with Tallyproof."
 

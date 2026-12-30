@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
 ### Added
 - Core checks with `pass`, `fail` and `unknown` results and evidence.
 - Country packs for Slovakia, the Czech Republic, Poland, Germany, Hungary and

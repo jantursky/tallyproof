@@ -10,6 +10,12 @@ You need Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 ## Run the example
 
 ```sh
+uv add tallyproof      # or: pip install tallyproof
+```
+
+To try it on the sample statement, clone the repository:
+
+```sh
 git clone https://github.com/jantursky/tallyproof
 cd tallyproof
 uv sync

@@ -72,10 +72,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 ```
 
-Tallyproof is installed from its repository, so install it and your pack into the same environment:
+Install Tallyproof and your pack into the same environment:
 
 ```sh
-pip install "tallyproof @ git+https://github.com/jantursky/tallyproof" -e ./tallyproof-xx
+pip install tallyproof -e ./tallyproof-xx
 ```
 
 ## Try it
