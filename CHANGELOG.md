@@ -11,3 +11,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
 - `tallyproof check` command, optional OCR.
 - `tallyproof serve` command: HTTP API, review web page, append-only audit log
   and a Dockerfile.
+- `tallyproof bench`: synthetic statements with planted errors, for the checks
+  alone or for a model.

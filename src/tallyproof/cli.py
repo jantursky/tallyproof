@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import shlex
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -49,6 +51,40 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _bench(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    from .bench import run as bench
+    from .llm import Complete, chat_completions, command
+
+    countries = [c.strip().upper() for c in args.countries.split(",")]
+    if unknown := set(countries) - set(bench.COUNTRIES):
+        parser.error(f"no synthetic documents for {', '.join(sorted(unknown))}")
+    if args.documents < 1:
+        parser.error("--documents must be at least 1")
+    if args.model and not args.base_url:
+        parser.error("--model needs --base-url")
+
+    models: dict[str, Complete] = {}
+    for name in args.model:
+        key = os.environ.get("TALLYPROOF_API_KEY")
+        models[name] = chat_completions(args.base_url, name, key)
+    for spec in args.commands:
+        name, equals, program = spec.partition("=")
+        if not equals or not shlex.split(program):
+            parser.error(f"--command needs NAME=PROGRAM, not {spec!r}")
+        models[name] = command(shlex.split(program))
+
+    todo = bench.cases(countries, args.documents, args.seed)
+    if models:
+        results = {name: bench.run(todo, model) for name, model in models.items()}
+    else:
+        results = {bench.SIMULATED: bench.run(todo)}
+    print(bench.markdown(results))
+    if args.json:
+        args.json.write_text(bench.to_json(results), encoding="utf-8")
+    silent = any(t.unanswered for r in results.values() for t in r["country"].values())
+    return EXIT_ERROR if silent else 0
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         # argparse would exit with 2, which here means "unknown".
@@ -76,7 +112,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument(
         "--allow-host", action="append", default=[], help="extra Host header to accept"
     )
+    bench = commands.add_parser("bench", help="measure the checks on synthetic documents")
+    bench.add_argument("--countries", default="SK,CZ,PL,DE,HU,UA")
+    bench.add_argument("--documents", type=int, default=5, help="per country and error")
+    bench.add_argument("--seed", type=int, default=1)
+    bench.add_argument(
+        "--model",
+        action="append",
+        default=[],
+        help="model at --base-url; the key is read from TALLYPROOF_API_KEY",
+    )
+    bench.add_argument("--base-url", help="address of a /chat/completions service")
+    bench.add_argument(
+        "--command",
+        action="append",
+        default=[],
+        dest="commands",
+        metavar="NAME=PROGRAM",
+        help="model run as a program: prompt on standard input, answer on standard output",
+    )
+    bench.add_argument("--json", type=Path, help="also write the numbers to a file")
     args = parser.parse_args(argv)
+    if args.command == "bench":
+        return _bench(args, parser)
     if args.command == "serve":
         return _serve(args)
 

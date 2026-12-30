@@ -51,6 +51,7 @@ Researched 2026-12-30.
   reported as `unknown`.
 
 ## Not yet built
+- Benchmark on PDF and scanned documents, and with the official form sums.
 - Login for the review service.
 - The document list checks every document again, so it slows down as they pile up.
 - A correction that is not a number is accepted and reported as `unknown`.
