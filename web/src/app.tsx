@@ -1,14 +1,19 @@
 import { useRef, useState } from "react"
 
 import { Header } from "@/components/header"
+import { DemoNotice } from "@/features/documents/demo-notice"
 import { DocumentsPage } from "@/features/documents/documents-page"
 import { ReviewPage } from "@/features/review/review-page"
 import { useDocumentId } from "@/hooks/use-route"
 import { useStored } from "@/hooks/use-stored"
+import { DEMO } from "@/lib/api"
 
 export function App() {
   const documentId = useDocumentId()
-  const [reviewer, setReviewer] = useStored("tallyproof.reviewer", "")
+  const [reviewer, setReviewer] = useStored(
+    "tallyproof.reviewer",
+    DEMO ? "Visitor" : ""
+  )
   const [reviewerMissing, setReviewerMissing] = useState(false)
   const reviewerInput = useRef<HTMLInputElement>(null)
 
@@ -31,6 +36,7 @@ export function App() {
           setReviewerMissing(false)
         }}
       />
+      {DEMO ? <DemoNotice /> : null}
       {documentId === null ? (
         <DocumentsPage />
       ) : (

@@ -10,6 +10,8 @@ Tallyproof checks data that an LLM extracted from financial statements. It does 
 
 It runs offline and calls no model. You bring the extraction as JSON and, ideally, the PDF it came from. In the GitHub repository it is listed as "Document Check: Tallyproof".
 
+[Try the review page in your browser](https://tallyproof-delta.vercel.app): a demo with invented data.
+
 ## What it checks
 
 - The value is printed in the document, on the stated page.

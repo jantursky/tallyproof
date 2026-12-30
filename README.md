@@ -15,6 +15,15 @@ into `pass`. It runs offline and calls no model.
 
 Country packs: Slovakia, the Czech Republic, Poland, Germany, Hungary and Ukraine.
 
+[Demo](https://tallyproof-delta.vercel.app) · [Docs](https://tallyproof-docs.vercel.app) · [Changelog](https://github.com/jantursky/tallyproof/blob/main/CHANGELOG.md)
+
+<a href="https://tallyproof-delta.vercel.app">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/review-dark.png">
+    <img src="https://raw.githubusercontent.com/jantursky/tallyproof/main/.github/assets/review-light.png" alt="The review page: a financial statement with one amount marked, next to the extracted fields and their pass, fail and unknown results">
+  </picture>
+</a>
+
 ## Quickstart
 
 Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).

@@ -73,6 +73,10 @@ export type ReviewRequest = {
   seen: string
 }
 
+/** True in the static demo, where "@/lib/api" resolves to api.demo.ts. */
+export const DEMO: boolean = false
+export const DEMO_CORRECTIONS: Record<string, string> = {}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

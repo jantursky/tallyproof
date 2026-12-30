@@ -13,6 +13,7 @@ htmlcov/
 *.db
 node_modules/
 web/dist/
+web/dist-demo/
 web/test-results/
 web/playwright-report/
 coverage.xml

@@ -7,8 +7,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && npm run build && playwright test",
+    "test": "vitest run && npm run build && playwright test && npm run build:demo && playwright test -c playwright.demo.config.ts",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && playwright test"
   },

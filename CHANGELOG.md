@@ -13,3 +13,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
   and a Dockerfile.
 - `tallyproof bench`: synthetic statements with planted errors, for the checks
   alone or for a model.
+- A static demo of the review page.

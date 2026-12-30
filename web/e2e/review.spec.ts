@@ -158,6 +158,8 @@ test("the viewer scrolls to a value on a rotated page", async ({ page }) => {
   await field.getByRole("button").first().click()
   const highlight = page.locator('[data-testid="highlight"][data-active="true"]')
   const chip = field.getByRole("button", { name: /^Page 1/ })
+  // The PDF engine can take a while to draw the first page on a busy machine.
+  await expect(highlight).toBeAttached({ timeout: 15_000 })
   await chip.click()
   // The scroll happens after the click; checking at once would see the old position.
   await page.waitForTimeout(1000)

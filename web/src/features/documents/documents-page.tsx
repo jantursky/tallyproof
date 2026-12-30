@@ -3,7 +3,7 @@ import { StatusBadge } from "@/components/status-badge"
 import { UploadForm } from "@/features/documents/upload-form"
 import { useResource } from "@/hooks/use-resource"
 import { documentHref } from "@/hooks/use-route"
-import { listDocuments, type DocumentSummary } from "@/lib/api"
+import { DEMO, listDocuments, type DocumentSummary } from "@/lib/api"
 import { formatDateTime } from "@/lib/format"
 
 function DocumentRow({ document }: { document: DocumentSummary }) {
@@ -48,7 +48,7 @@ export function DocumentsPage() {
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
         <h1 className="text-2xl">Documents</h1>
-        <UploadForm />
+        {DEMO ? null : <UploadForm />}
         {error ? (
           <ErrorNotice
             title="The documents could not be loaded"
