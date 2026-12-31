@@ -43,10 +43,24 @@ tallyproof bench --command "name=./ask-model.sh"   # prompt on stdin, answer on 
 ```
 
 Both send the synthetic documents to the service you name, and a hosted model
-may charge for it. The documents are plain text, so PDF reading and OCR are not
-measured, and the sums are declared by the benchmark, not taken from the official
-forms. Treat the numbers as a regression measure, not as accuracy on real
+may charge for it. Without `--scan` the documents are plain text. PDF reading and
+OCR are not measured, and the sums are declared by the benchmark, not taken from
+the official forms. Treat the numbers as a regression measure, not as accuracy on real
 statements.
+
+The model can also get page images instead of text. Each statement is then drawn
+as a ruled table with a column of note numbers. `light` is a clean page. `heavy`
+is a small, skewed and noisy JPEG with a stamp and a signature over some of the
+amounts.
+
+```bash
+tallyproof bench --scan heavy --images pages --command "name=./ask-model.sh"
+```
+
+A `/chat/completions` service receives the images with the prompt. A program
+named with `--command` gets their file paths and has to open them itself. The
+checks still compare with the exact text of the page, so this measures how well
+the model reads and what the checks catch after that. It does not measure OCR.
 
 On 2026-12-31 two models read the same documents, 3 per country, 90 documents
 each:
@@ -60,4 +74,19 @@ Neither model made an extraction error, so these documents do not tell the two
 apart, and the run says nothing about how often a model is wrong on a real
 statement. The 72 errors are the ones printed wrong in the documents. Both
 missed ones are Hungarian tax numbers. 48 correct values came back `unknown`.
+
+The same two models then read the statements as `--scan heavy` page images, again
+3 per country. A reading error is a value the model got wrong. The 72 errors
+printed in the documents come on top.
+
+| Model | Reading errors | All errors | reported `fail` | sent to review | missed | False alarms | Right values that fail with a wrong one |
+|---|---|---|---|---|---|---|---|
+| claude-haiku-5-5 | 101 | 173 | 159 | 12 | 2 | 1 | 136 |
+| claude-sonnet-5-6 | 29 | 101 | 87 | 12 | 2 | 0 | 0 |
+
+The pages hold 2160 values. For each model the checks reported all errors but two as `fail` or
+`unknown`, and the two they missed are again Hungarian tax numbers. This relies
+on the benchmark's own sums, which cover the amounts. On a real statement, a
+misread value outside every sum can still pass if the same text is found
+elsewhere on the page. `light` was not measured.
 

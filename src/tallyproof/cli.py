@@ -62,6 +62,10 @@ def _bench(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         parser.error("--documents must be at least 1")
     if args.model and not args.base_url:
         parser.error("--model needs --base-url")
+    if args.scan and not (args.model or args.commands):
+        parser.error("--scan needs a model to read the images")
+    if args.images and not args.scan:
+        parser.error("--images needs --scan")
 
     models: dict[str, Complete] = {}
     for name in args.model:
@@ -75,7 +79,9 @@ def _bench(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
 
     todo = bench.cases(countries, args.documents, args.seed)
     if models:
-        results = {name: bench.run(todo, model) for name, model in models.items()}
+        results = {
+            name: bench.run(todo, model, args.scan, args.images) for name, model in models.items()
+        }
     else:
         results = {bench.SIMULATED: bench.run(todo)}
     print(bench.markdown(results))
@@ -131,6 +137,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="NAME=PROGRAM",
         help="model run as a program: prompt on standard input, answer on standard output",
     )
+    bench.add_argument(
+        "--scan",
+        choices=("light", "heavy"),
+        help="give the model scanned page images instead of text",
+    )
+    bench.add_argument("--images", type=Path, help="keep the page images of --scan in this folder")
     bench.add_argument("--json", type=Path, help="also write the numbers to a file")
     args = parser.parse_args(argv)
     if args.command == "bench":

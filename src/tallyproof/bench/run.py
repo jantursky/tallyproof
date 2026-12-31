@@ -3,17 +3,23 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Sequence
+import tempfile
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from pydantic import ValidationError
 
 from ..engine import verify
 from ..llm import Complete
 from ..model import ExtractedField, Extraction, Status
+from .scan import write_pages
 from .synthetic import COUNTRIES, KINDS, Case, make_case
 
 SIMULATED = "simulated errors"
+
+Model = Complete | Callable[[str], str]
+"""A model that reads only text is enough unless it is given page images."""
 
 
 @dataclass
@@ -107,16 +113,22 @@ def _count(tally: Tally, statuses: Sequence[Status]) -> None:
         tally.missed += 1
 
 
-def prompt(case: Case) -> str:
+def prompt(case: Case, images: Sequence[Path] = ()) -> str:
     wanted = "\n".join(f"- {f.name} ({f.type})" for f in case.truth.fields)
-    pages = "\n\n".join(f"--- page {n} ---\n{t}" for n, t in enumerate(case.pages, start=1))
+    if images:
+        listed = "\n".join(f"page {n}: {path}" for n, path in enumerate(images, start=1))
+        pages = f"The statement is scanned. Read these page images:\n{listed}"
+        columns = 'the column headed 2025 is "current", the one headed 2024 "previous".\n'
+        columns += "The column of note numbers is not an amount."
+    else:
+        pages = "\n\n".join(f"--- page {n} ---\n{t}" for n, t in enumerate(case.pages, start=1))
+        columns = 'the\nfirst number on a row is "current", the second "previous".'
     return f"""Extract data from this financial statement, country {case.country}.
 Answer with JSON only, in this shape:
 {{"unit": 1, "fields": [{{"name": "...", "value": "...", "text": "...", "page": 1}}]}}
 unit is the multiplier of the amounts: 1, 1000 or 1000000.
 value: amounts as -1234.56 without separators, dates as 2025-12-31, everything else
-as printed. text is the value exactly as printed. Amount names are row.column: the
-first number on a row is "current", the second "previous".
+as printed. text is the value exactly as printed. Amount names are row.column: {columns}
 Copy what is printed, even if it looks wrong. Fields:
 {wanted}
 
@@ -164,10 +176,35 @@ Results = dict[str, dict[str, Tally]]
 """Tallies by country, and by planted error."""
 
 
-def run(todo: Sequence[Case], model: Complete | None = None) -> Results:
-    """Without a model the planted errors stand in for the mistakes of one."""
+def _ask(case: Case, model: Model, scan: str | None, folder: Path, name: str) -> str:
+    if scan is None:
+        return model(prompt(case))
+    images = write_pages(case, scan, folder, name)
+    return model(prompt(case, images), images)  # type: ignore[call-arg]
+
+
+def run(
+    todo: Sequence[Case],
+    model: Model | None = None,
+    scan: str | None = None,
+    images: Path | None = None,
+) -> Results:
+    """Without a model the planted errors stand in for the mistakes of one.
+
+    ``scan`` gives the model page images of that level instead of text. They are
+    written to ``images``, or to a temporary folder that is removed afterwards.
+    """
+    if scan is not None and model is None:
+        raise ValueError("page images need a model to read them")
+    with tempfile.TemporaryDirectory() as temporary:
+        folder = images or Path(temporary)
+        folder.mkdir(parents=True, exist_ok=True)
+        return _run(todo, model, scan, folder)
+
+
+def _run(todo: Sequence[Case], model: Model | None, scan: str | None, folder: Path) -> Results:
     results: Results = {"country": {}, "kind": {}}
-    for case in todo:
+    for number, case in enumerate(todo):
         if model is None:
             tally = score(case, case.proposed)
         else:
@@ -175,7 +212,8 @@ def run(todo: Sequence[Case], model: Complete | None = None) -> Results:
             if case.kind is not None and not case.defects:
                 continue
             try:
-                proposed = parse_answer(case, model(prompt(case)))
+                answer = _ask(case, model, scan, folder, f"{number:04d}")
+                proposed = parse_answer(case, answer)
             except Exception:
                 # Network, process and format problems differ by provider.
                 tally = Tally(unanswered=1)

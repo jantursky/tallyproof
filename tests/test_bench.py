@@ -1,12 +1,15 @@
 import io
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from tallyproof.bench import run as bench
+from tallyproof.bench import scan
 from tallyproof.bench.synthetic import COUNTRIES, DOCUMENT_DEFECTS, KINDS, Case, make_case
 from tallyproof.cli import main
 from tallyproof.llm import chat_completions, command
@@ -124,3 +127,72 @@ def test_bench_command_refuses(args: list[str]) -> None:
     with pytest.raises(SystemExit) as stopped:
         main(["bench", *args])
     assert stopped.value.code == 3
+
+
+@pytest.mark.parametrize("country", COUNTRIES)
+@pytest.mark.parametrize("level", scan.LEVELS)
+def test_a_scan_is_one_image_per_page_and_always_the_same(
+    tmp_path: Path, country: str, level: str
+) -> None:
+    case = make_case(country, None, 1)
+    first = scan.write_pages(case, level, tmp_path, "a")
+    second = scan.write_pages(case, level, tmp_path, "b")
+    assert len(first) == len(case.pages)
+    assert [p.read_bytes() for p in first] == [p.read_bytes() for p in second]
+    with Image.open(first[0]) as page:
+        assert page.width == (1240 if level == "light" else 744)
+
+
+def test_a_model_is_given_the_images_and_not_the_text(tmp_path: Path) -> None:
+    todo = bench.cases(["SK"], 1, 1)[:1]
+    seen: list[tuple[str, tuple[Path, ...]]] = []
+
+    def model(prompt: str, images: Sequence[Path] = ()) -> str:
+        seen.append((prompt, tuple(images)))
+        return answer(todo[0])
+
+    results = bench.run(todo, model, "heavy", tmp_path / "pages")
+    prompt, images = seen[0]
+    assert results["country"]["SK"].errors == 0
+    assert [p.name for p in images] == ["0000-1.png", "0000-2.png"]
+    assert str(images[0]) in prompt
+    assert str(todo[0].truth.fields[2].value) not in prompt
+
+
+def test_images_are_removed_when_no_folder_is_given() -> None:
+    kept: list[Path] = []
+
+    def model(prompt: str, images: Sequence[Path] = ()) -> str:
+        kept.extend(images)
+        return "no answer"
+
+    results = bench.run(bench.cases(["SK"], 1, 1)[:1], model, "light")
+    assert results["country"]["SK"].unanswered == 1
+    assert kept and not kept[0].exists()
+
+
+def test_a_scan_needs_a_model(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(ValueError, match="need a model"):
+        bench.run([], scan="light")
+    for arguments in (["--scan", "light"], ["--images", "x"]):
+        with pytest.raises(SystemExit):
+            main(["bench", *arguments])
+    assert "--scan needs a model" in capsys.readouterr().err
+
+
+def test_images_are_sent_to_a_chat_completions_service(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: dict[str, Any] = {}
+
+    def urlopen(request: Any, timeout: int) -> io.BytesIO:
+        sent.update(json.loads(request.data))
+        return io.BytesIO(b'{"choices": [{"message": {"content": "ok"}}]}')
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    (tmp_path / "page.png").write_bytes(b"png")
+    complete = chat_completions("https://host/v1", "m")
+    assert complete("read", [tmp_path / "page.png"]) == "ok"
+    text, image = sent["messages"][0]["content"]
+    assert text == {"type": "text", "text": "read"}
+    assert image["image_url"]["url"] == "data:image/png;base64,cG5n"

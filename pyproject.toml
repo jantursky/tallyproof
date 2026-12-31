@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tallyproof"
-version = "1.0.0"
+version = "1.0.1"
 description = "Deterministic checks for data extracted from financial statements: pass, fail or unknown, with evidence."
 readme = "README.md"
 license = "MIT"
@@ -13,6 +13,7 @@ authors = [{ name = "Jan Tursky", email = "jan.tursky@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = [
     "pdfplumber>=0.11.11",
+    "pillow>=12.0",
     "pydantic>=2.14",
     "python-stdnum>=2.2",
 ]
