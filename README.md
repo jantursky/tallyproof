@@ -214,6 +214,19 @@ measured, and the sums are declared by the benchmark, not taken from the officia
 forms. Treat the numbers as a regression measure, not as accuracy on real
 statements.
 
+On 2026-12-31 two models read the same documents, 3 per country, 90 documents
+each:
+
+| Model | Fields extracted right | Printed errors reported `fail` | sent to review | missed | False alarms |
+|---|---|---|---|---|---|
+| claude-haiku-5-5 | 1980 of 1980 | 58 of 72 | 12 | 2 | 0 |
+| claude-sonnet-5-6 | 1980 of 1980 | 58 of 72 | 12 | 2 | 0 |
+
+Neither model made an extraction error, so these documents do not tell the two
+apart, and the run says nothing about how often a model is wrong on a real
+statement. The 72 errors are the ones printed wrong in the documents. Both
+missed ones are Hungarian tax numbers. 48 correct values came back `unknown`.
+
 ## Scans
 
 ```sh
