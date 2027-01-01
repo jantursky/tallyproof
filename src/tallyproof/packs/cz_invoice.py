@@ -1,7 +1,7 @@
 """Checks of Czech invoices.
 
-Only rules marked verified in ``INVOICE-RULES.md`` decide anything here. Sources,
-read on 2027-01-01:
+Only rules confirmed by an official source decide anything here. Sources, read on
+2027-01-01:
 
 VAT rates and computation: act 235/2004 Sb., sections 36(5), 37 and 47, version
 in force from 2027-01-01, https://e-sbirka.gov.cz/sb/2004/235/2027-01-01 ; the

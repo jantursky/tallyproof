@@ -23,7 +23,8 @@ Researched 2026-12-30.
   2028 or later. Re-check the sources.
 
 ## Czech invoices
-Details and sources in `INVOICE-RULES.md`. Researched 2027-01-01.
+Rules and sources: `apps/docs/docs/country-packs/czech-republic.md`.
+Researched 2027-01-01.
 - VAT rates before 2019-04-01.
 - A rounding rule for the tax (§ 37 states none).
 - A binding rule for variable, constant and specific symbols (only a ČNB and ČBA
