@@ -23,18 +23,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.base import RequestResponseEndpoint
 
 from ..document import Document, visible_box
+from ..limits import MAX_JSON_BYTES, MAX_PDF_BYTES, check_limits
 from ..model import Extraction, Status
 from ..packs import load_pack
 from .review import DocumentView, PageSize, current_extraction, same_value, view
 from .store import Event, Store, Stored
 
-MAX_PDF_BYTES = 20 * 1024 * 1024
-MAX_JSON_BYTES = 2 * 1024 * 1024
-# The list checks every document again, so one upload must stay cheap to check.
-MAX_FIELDS = 2000
-MAX_RELATIONS = 300
-MAX_TERMS = 5000
-MAX_COLUMNS = 12
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 SECURITY_HEADERS = {
     "Content-Security-Policy": "frame-ancestors 'none'",
@@ -89,27 +83,6 @@ def _refusal(request: Request) -> JSONResponse | None:
     if int(length) > MAX_PDF_BYTES + MAX_JSON_BYTES + 64 * 1024:
         return JSONResponse({"detail": "the upload is too large"}, 413)
     return None
-
-
-def _check_limits(extraction: Extraction) -> None:
-    names = [f.name for f in extraction.fields]
-    if len(names) != len(set(names)):
-        raise ValueError("field names must be unique")
-    if any(not n.isprintable() or n in (".", "..") for n in names):
-        raise ValueError("a field name must be printable and not '.' or '..'")
-    relations = extraction.relations
-    columns = {n.rpartition(".")[2] for n in names if "." in n}
-    terms = sum(len(r.plus) + len(r.minus) for r in relations)
-    if (
-        len(names) > MAX_FIELDS
-        or len(relations) > MAX_RELATIONS
-        or terms > MAX_TERMS
-        or len(columns) > MAX_COLUMNS
-    ):
-        raise ValueError(
-            f"at most {MAX_FIELDS} fields, {MAX_RELATIONS} relations, "
-            f"{MAX_TERMS} terms and {MAX_COLUMNS} columns"
-        )
 
 
 def _read(upload: UploadFile, limit: int) -> bytes:
@@ -195,7 +168,7 @@ def create_app(
         try:
             parsed = Extraction.model_validate_json(raw)
             load_pack(parsed.country)
-            _check_limits(parsed)
+            check_limits(parsed)
             _parse(data)
         except Exception as error:
             # A broken PDF raises library specific errors; all of them mean bad input.

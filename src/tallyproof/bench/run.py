@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from ..engine import verify
 from ..llm import Complete
-from ..model import ExtractedField, Extraction, Status
+from ..model import ExtractedField, Extraction, Report, Status
 from .scan import write_pages
 from .synthetic import COUNTRIES, KINDS, Case, make_case
 
@@ -54,8 +54,8 @@ def _same(field: ExtractedField, truth: ExtractedField) -> bool:
     return a == b
 
 
-def score(case: Case, proposed: Extraction) -> Tally:
-    report = verify(proposed, case.document)
+def score(case: Case, proposed: Extraction, report: Report | None = None) -> Tally:
+    report = report or verify(proposed, case.document)
     truth = {f.name: f for f in case.truth.fields}
     given = {f.name: f for f in proposed.fields}
     statuses = {f.name: f.status for f in report.fields}

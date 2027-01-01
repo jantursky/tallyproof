@@ -2,7 +2,26 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/), versions follow SemVer.
 
-## [Unreleased]
+## [1.1.0] - 2027-01-01
+
+### Added
+- `tallyproof mcp`: an MCP server with the tools `verify_extraction` and
+  `list_packs`, over standard input and output, with the extra `mcp`.
+- `position` check: on a PDF, an amount named `<row>.<column>` has to sit in its
+  row and under its column header. Evidence carries the boxes of the value, the
+  row and the header.
+- Optional `rows` and `columns` in the extraction.
+- Ruled tables are read by their lines. The Slovak pack knows the column headers
+  and table titles of its forms.
+- In the sums of a Slovak form, a cell printed blank counts as zero.
+- `tallyproof bench --suite layout`, with the extra `bench`.
+- Czech invoices (`cz.invoice`): VAT rates by supply date, tax and totals,
+  account number check digits, IBAN against the account.
+- `tallyproof bench --suite invoice`.
+
+### Changed
+- A PDF without recognisable row numbers or column headers now gives `unknown`
+  for such amounts, where 1.0.1 could give `pass`.
 
 ## [1.0.1] - 2026-12-31
 

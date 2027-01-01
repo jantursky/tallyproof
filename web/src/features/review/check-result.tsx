@@ -3,6 +3,7 @@ import type { CheckResult } from "@/lib/api"
 
 export const CHECK_LABELS: Record<string, string> = {
   source: "Printed in the document",
+  position: "Row and column",
   format: "Number and date format",
   identifier: "Identifier",
   script: "Alphabet",
@@ -11,6 +12,12 @@ export const CHECK_LABELS: Record<string, string> = {
   unit: "Unit",
   period: "Period",
   form: "Form",
+  invoice: "Invoice",
+  vat_rate: "VAT rate",
+  vat_tax: "VAT amount",
+  account: "Account number",
+  iban_account: "IBAN and account",
+  variable_symbol: "Variable symbol",
 }
 
 export const checkLabel = (check: string) => CHECK_LABELS[check] ?? check

@@ -10,7 +10,13 @@ import type {
 
 export const STATUSES: Status[] = ["fail", "unknown", "pass"]
 
-const FIELD_CHECKS = new Set(["identifier", "format", "source", "script"])
+const FIELD_CHECKS = new Set([
+  "identifier",
+  "format",
+  "source",
+  "script",
+  "position",
+])
 
 export function worstFirst(results: CheckResult[]): CheckResult[] {
   return results.toSorted(
@@ -65,10 +71,20 @@ export function firstToReview(
   )
 }
 
+/**
+ * Where the value is printed. When it is not clearly in its cell, also the row
+ * and the column header it was compared with.
+ */
 export function fieldEvidence(results: CheckResult[]): Evidence[] {
-  return results.flatMap((result) =>
+  const found = results.flatMap((result) =>
     result.check === "source" ? result.evidence : []
   )
+  const cell = results.flatMap((result) =>
+    result.check === "position" && result.status !== "pass"
+      ? result.evidence.filter((item) => item.role !== "value")
+      : []
+  )
+  return [...found, ...cell]
 }
 
 export type PercentBox = {

@@ -92,6 +92,9 @@ def main(target: Path = ROOT / "examples") -> None:
     canvas = Canvas(str(target / "sk_micro.pdf"), pagesize=A4, invariant=1)
     for title, part in (("Súvaha", "bs"), ("Výkaz ziskov a strát", "is")):
         top = header(canvas, title)
+        for index, year in enumerate((2025, 2024)):
+            canvas.drawRightString(380 + 120 * index, top, str(year))
+        top -= 14
         table(canvas, top, sorted(r for r in data[0] if r.startswith(part)), data)
         canvas.showPage()
     canvas.save()

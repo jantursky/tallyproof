@@ -15,6 +15,12 @@ into `pass`. It runs offline and calls no model.
 
 Country packs: Slovakia, the Czech Republic, Poland, Germany, Hungary and Ukraine.
 
+On 2026-12-31 two models read 90 synthetic statements as poor scans (skewed,
+noisy, stamped). Haiku 5.5 misread 101 values and Sonnet 5.6 misread 29. Counting
+72 more errors printed in the documents, the checks reported all but two errors
+in each run as `fail` or `unknown`. These are our own synthetic documents, not
+real statements: [how it was measured](#benchmark).
+
 [Demo](https://tallyproof-delta.vercel.app) · [Docs](https://tallyproof-docs.vercel.app) · [Changelog](https://github.com/jantursky/tallyproof/blob/main/CHANGELOG.md)
 
 <a href="https://tallyproof-delta.vercel.app">
@@ -46,8 +52,13 @@ The example is a synthetic Slovak micro-unit statement:
 ```
 Document: UNKNOWN
   UNKNOWN identifier/rule_unverified ico: no official publication of the IČO check digit algorithm was found
-388 of 389 checks passed
+554 of 555 checks passed
 ```
+
+It ends `UNKNOWN` on purpose. Every value is found, sits in its row and column,
+and every sum holds. The one open check is the company ID (IČO): no official
+publication of its check digit algorithm was found, so Tallyproof will not pass
+it, and one `unknown` keeps the whole document from passing.
 
 Add `--json` for the full report. Exit code: `0` pass, `1` fail, `2` unknown,
 `3` the input could not be read.
@@ -94,12 +105,33 @@ for result in report.results:
 | Check | Pass means |
 | --- | --- |
 | `source` | The value is printed in the document, on the stated page |
+| `position` | The amount sits in its row and under its column header (PDF only) |
 | `format` | The printed text, read with the country's number and date rules, equals the value |
 | `identifier` | A confirmed format or check-digit rule holds (existence is not checked) |
 | `script` | Fails on words mixing Latin and Cyrillic letters |
 | `sum` | A subtotal or identity adds up within the tolerance |
 | `unit` | The document states the unit, and it matches |
 | `period` | The two periods are in order |
+
+### Row and column
+
+For an amount named `<row>.<column>` read from a PDF, `position` looks for the
+row by the number printed on it (`bs.001` is row `001`) or by its label, and for
+the column by the header above it: the year or date of `period`. It never assumes
+that the left column is the current one.
+
+It fails when the value is clearly in another row or column, and is `unknown`
+when that cannot be told. Where a name does not carry the row number, or the
+headers are words, say so in the input:
+
+```json
+{
+  "rows": { "pasywa.A": { "label": "Kapitał własny" } },
+  "columns": { "current": "Bieżący rok", "previous": "Poprzedni rok" }
+}
+```
+
+Plain text input has no real page layout, so it gets no `position` result.
 
 ## Forms
 
@@ -115,6 +147,11 @@ for result in report.results:
 | `ua.psbo1.*`, `ua.psbo25_small.*`, `ua.psbo25_micro.*` | Control formulas of forms 1, 2, 1-м, 2-м, 1-мс, 2-мс |
 
 Germany has no built-in sums. Declare them in `relations`.
+
+The Czech pack also checks invoices (`"form": "cz.invoice"`): VAT rates by the
+supply date, tax and totals, account number check digits and the IBAN against
+the account. The field names and what is left out are in the
+[Czech pack docs](apps/docs/docs/country-packs/czech-republic.md#invoices).
 
 | Country | Row names |
 | --- | --- |
@@ -169,6 +206,19 @@ something that authenticates. Reviewer names are whatever people type, and
 the hash chain does not show that the newest log entries were removed, and
 anyone who can write to the database file can rebuild all of it.
 
+## MCP server
+
+The same checks as tools for an MCP client, over standard input and output. It
+reads only PDF files under the folders given with `--root`. In Claude Code, from
+a clone:
+
+```bash
+claude mcp add tallyproof -- uv run --directory /path/to/tallyproof --extra mcp tallyproof mcp --root /path/to/statements
+```
+
+The server sends nothing anywhere, but its answers quote the document and go to
+the model your client uses. [Setup and tools](https://tallyproof-docs.vercel.app/mcp).
+
 ## Benchmark
 
 `tallyproof bench` makes small synthetic statements for the six countries,
@@ -193,8 +243,35 @@ review as `unknown`.
 | two rows of one sum swapped | none |
 | current and previous year swapped as a whole | none |
 
-The last two rows are blind spots: the sums still hold and every value is printed
-on the page. No check ties a value to the row and column it came from. The four
+This run uses plain text, where the last two rows are blind spots: the sums still
+hold and every value is printed on the page. On a PDF the `position` check covers
+them, which the layout suite measures:
+
+```bash
+tallyproof bench --suite layout --documents 10   # needs tallyproof[bench]
+```
+
+It draws real PDFs in 11 layouts. 10 documents per country, without and with the
+position check:
+
+| Planted error | Errors | `fail` | sent to review | missed |
+|---|---|---|---|---|
+| two rows swapped | 1320 | 0 / 1320 | 0 / 0 | 1320 / 0 |
+| current and previous swapped on one row | 1320 | 1320 / 1320 | 0 / 0 | 0 / 0 |
+| current and previous swapped everywhere | 13200 | 0 / 12000 | 0 / 1200 | 13200 / 0 |
+| value of another row | 660 | 660 / 660 | 0 / 0 | 0 / 0 |
+
+No false alarm either way. The position check could not decide 9.1 % of the right
+amounts, all in the layout whose column headers are words ("Current period") and
+no `columns` were given: there every swap is only sent to review. In the other ten
+layouts it decided every right amount. The layouts were made together with the
+check.
+
+We also ran it on 11 real Slovak statements, as the register renders them from
+the filed data. All 1423 amounts passed the position check, and of 716 planted
+swaps 713 were reported `fail` and 3 `unknown`. The code was adjusted on these
+same statements, and all use two form templates, so expect worse on other
+documents. The four
 missed identifiers are Hungarian tax numbers with a changed digit outside the
 part that has a check digit. Clean documents raised no false alarm. When one
 value in a sum is wrong, the other values of that sum fail with it, so a
@@ -269,9 +346,13 @@ does not find on a scan is `unknown`.
 
 ## Limitations
 
-- A pass is not proof that the value is right. `source` finds the value
-  somewhere on the page. It does not know whether it came from the right row or
-  column. Sums catch many such mistakes, not all.
+- A pass is not proof that the value is right. `position` ties an amount to its
+  row and column only on a PDF, and only for names such as `<row>.<column>`.
+  Other values are only searched for on the page.
+- `position` reads headers in words only for the Slovak forms. Elsewhere they
+  need `columns`, and a header split over two lines is read only where the table
+  is ruled. It is `unknown` when a row number appears twice. On OCR pages it
+  never fails.
 - When a sign, bracket or currency symbol makes a printed number unclear, the
   answer is `unknown`.
 - Hidden text is only partly detected: white, tiny and off-page text is ignored,
@@ -281,10 +362,14 @@ does not find on a scan is `unknown`.
 - Identifiers without an official rule stay `unknown`.
 - Czech subtotals and German sums are not built in, because no official text used
   here states them.
+- Czech invoices: a supplier swapped with the customer, or one date swapped with
+  another, is not caught. A wrong tax is only sent to review, because the VAT
+  act states no rounding rule. Missing mandatory particulars are not checked.
 - Hungarian forms follow the 2015 text of the annexes. Later amendments were not
   checked.
-- A printed blank cell is not recognised. A row you do not extract makes its sum
-  `unknown`.
+- A blank cell counts as zero only in the sums of a form that names its tables
+  (the Slovak ones), on a ruled PDF. Otherwise a row you do not extract makes
+  its sum `unknown`.
 - Layout handling is simple: rotated pages, multi-column text and merged cells
   may not be read correctly.
 - Only the forms listed above are covered. Abbreviated and consolidated
@@ -310,84 +395,13 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pyt
 <!-- PROJECTS:START -->
 ## Other Projects & Products
 
-<table align="center">
-  <tr>
-    <td align="center" valign="top" width="33%">
-      <a href="https://github.com/jantursky/" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/github-dark.svg">
-          <img src="https://apptiary.com/projects/icons/github-light.svg" alt="GitHub Profile" width="48" height="48">
-        </picture>
-        <br><b>GitHub Profile</b>
-      </a>
-      <br><sub>Open-source repositories &amp; code</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <a href="https://podcasttotranscript.com/?utm_source=tallyproof&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=podcast-to-transcript" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/podcasttotranscript-dark.svg">
-          <img src="https://apptiary.com/projects/icons/podcasttotranscript-light.svg" alt="Podcast To Transcript" width="48" height="48">
-        </picture>
-        <br><b>Podcast To Transcript</b>
-      </a>
-      <br><sub>Podcast transcripts, summaries &amp; chapters</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <a href="https://loupekit.com/?utm_source=tallyproof&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=loupekit" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/loupekit-light.svg">
-          <img src="https://apptiary.com/projects/icons/loupekit-light.svg" alt="LoupeKit" width="48" height="48">
-        </picture>
-        <br><b>LoupeKit</b>
-      </a>
-      <br><sub>Tech stack, design tokens, AI code checker</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%">
-      <a href="https://textarray.com/?utm_source=tallyproof&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=textarray" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/textarray-light.svg">
-          <img src="https://apptiary.com/projects/icons/textarray-light.svg" alt="TextArray" width="48" height="48">
-        </picture>
-        <br><b>TextArray</b>
-      </a>
-      <br><sub>Online text transformation tool</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <a href="https://addonhive.com/?utm_source=tallyproof&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=addonhive" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/addonhive-dark-v3.svg">
-          <img src="https://apptiary.com/projects/icons/addonhive-light-v3.svg" alt="AddonHive" width="48" height="48">
-        </picture>
-        <br><b>AddonHive</b>
-      </a>
-      <br><sub>Addons &amp; integrations hub</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <a href="https://apptiary.com/mobile/games/?utm_source=tallyproof&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=mobile-games-and-apps" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/stores-dark-v2.svg">
-          <img src="https://apptiary.com/projects/icons/stores-light-v2.svg" alt="Mobile Games &amp; Apps" width="48" height="48">
-        </picture>
-        <br><b>Mobile Games &amp; Apps</b>
-      </a>
-      <br><sub>Android &amp; iOS Applications</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%">
-      <a href="https://jantursky.com/?utm_source=tallyproof&amp;utm_medium=readme&amp;utm_campaign=other-projects&amp;utm_content=and-more" target="_blank" rel="noopener noreferrer">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://apptiary.com/projects/icons/more-dark.svg">
-          <img src="https://apptiary.com/projects/icons/more-light.svg" alt="And more" width="48" height="48">
-        </picture>
-        <br><b>And more</b>
-      </a>
-      <br><sub>More projects, writing &amp; contact</sub>
-    </td>
-  </tr>
-</table>
+[GitHub Profile](https://github.com/jantursky/) ·
+[Podcast To Transcript](https://podcasttotranscript.com/?utm_source=tallyproof&utm_medium=readme&utm_campaign=other-projects&utm_content=podcast-to-transcript) ·
+[LoupeKit](https://loupekit.com/?utm_source=tallyproof&utm_medium=readme&utm_campaign=other-projects&utm_content=loupekit) ·
+[TextArray](https://textarray.com/?utm_source=tallyproof&utm_medium=readme&utm_campaign=other-projects&utm_content=textarray) ·
+[AddonHive](https://addonhive.com/?utm_source=tallyproof&utm_medium=readme&utm_campaign=other-projects&utm_content=addonhive) ·
+[Mobile Games & Apps](https://apptiary.com/mobile/games/?utm_source=tallyproof&utm_medium=readme&utm_campaign=other-projects&utm_content=mobile-games-and-apps) ·
+[And more](https://jantursky.com/?utm_source=tallyproof&utm_medium=readme&utm_campaign=other-projects&utm_content=and-more)
 <!-- PROJECTS:END -->
 
 ## License

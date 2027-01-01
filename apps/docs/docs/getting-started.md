@@ -27,7 +27,7 @@ The example is a synthetic Slovak micro-unit statement. Every name and number in
 ```text
 Document: UNKNOWN
   UNKNOWN identifier/rule_unverified ico: no official publication of the IČO check digit algorithm was found
-388 of 389 checks passed
+554 of 555 checks passed
 ```
 
 The document as a whole is `unknown` because one check could not be decided: no official description of the Slovak IČO check digit was found, so Tallyproof will not pass or fail it.

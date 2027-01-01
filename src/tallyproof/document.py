@@ -17,6 +17,9 @@ from .model import Box, Evidence
 _CELL_GAP = 0.6
 _MAX_PAGES = 500
 
+Rect = tuple[float, float, float, float]
+"""``x0, top, x1, bottom`` on a page."""
+
 
 @dataclass(frozen=True)
 class Word:
@@ -40,6 +43,10 @@ class Page:
     lines: list[list[Word]]
     reliable: bool = True
     """False for OCR output: a value that is missing there may still be printed."""
+    rules: tuple[Rect, ...] = ()
+    """Horizontal and vertical lines drawn on the page."""
+    drawn: tuple[Rect, ...] = ()
+    """Curves and images, which may show something that is not text."""
     text: str = field(init=False)
     _offsets: list[list[int]] = field(init=False, repr=False)
 
@@ -101,6 +108,10 @@ def _apart(left: Box | None, right: Box | None) -> bool:
 @dataclass
 class Document:
     pages: list[Page]
+    positioned: bool = False
+    """Word boxes are the real places on a page, so rows and columns can be read."""
+    searched: dict[object, Any] = field(default_factory=dict, repr=False, compare=False)
+    """Results of searches, so that two checks do not search the pages twice."""
 
     @classmethod
     def from_text(cls, *pages: str) -> Document:
@@ -135,12 +146,20 @@ class Document:
                     for w in visible.extract_words(keep_blank_chars=False, use_text_flow=False)
                 ]
                 if words or ocr_language is None:
-                    pages.append(Page(number, _lines(words), _trustworthy(source, visible)))
+                    pages.append(
+                        Page(
+                            number,
+                            _lines(words),
+                            _trustworthy(source, visible),
+                            _rects(visible.edges, box),
+                            _rects([*visible.curves, *visible.images], box),
+                        )
+                    )
                 else:
                     from .ocr import read_page
 
                     pages.append(Page(number, _lines(read_page(source, ocr_language)), False))
-        return cls(pages)
+        return cls(pages, positioned=True)
 
 
 def visible_box(page: Any) -> tuple[float, float, float, float]:
@@ -160,6 +179,11 @@ def visible_box(page: Any) -> tuple[float, float, float, float]:
     }.get(raw.rotate % 360, (x0 - mx0, my1 - y1, x1 - mx0, my1 - y0))
     px, ptop = page.bbox[0], page.bbox[1]
     return left + px, top + ptop, right + px, bottom + ptop
+
+
+def _rects(items: Sequence[dict[str, Any]], box: Rect) -> tuple[Rect, ...]:
+    left, top = box[0], box[1]
+    return tuple((i["x0"] - left, i["top"] - top, i["x1"] - left, i["bottom"] - top) for i in items)
 
 
 def _shift(word: dict[str, Any], left: float, top: float) -> dict[str, Any]:

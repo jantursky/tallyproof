@@ -28,6 +28,8 @@ The input is one JSON object. Unknown keys are rejected.
 | `relations` | no | Your own sums. |
 | `period` | no | `end` is required inside it. `start`, `previous_start` and `previous_end` are optional. |
 | `unit` | no | `1`, `1000` or `1000000`. It is compared with what the document states. |
+| `rows` | no | How a row is printed, `{ "number": "001", "label": "Cash" }`, when its name does not end with the number. Used by the `position` check. |
+| `columns` | no | The header of a column as printed, such as `{ "current": "Bieżący rok" }`, when it is not the year or date of the period. |
 | `tolerance` | no | How far a sum may be off, in the printed unit. The default is `0`. |
 
 A built-in form is only used when `period.end` is given and falls inside the form's validity. Otherwise the report has a `form` result with status `unknown`.

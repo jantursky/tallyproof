@@ -22,6 +22,20 @@ Researched 2026-12-30.
 - A new accounting act is in parliament; decree 500/2002 may be replaced from
   2028 or later. Re-check the sources.
 
+## Czech invoices
+Details and sources in `INVOICE-RULES.md`. Researched 2027-01-01.
+- VAT rates before 2019-04-01.
+- A rounding rule for the tax (§ 37 states none).
+- A binding rule for variable, constant and specific symbols (only a ČNB and ČBA
+  recommendation was found).
+- Amendments to decree 169/2011 Sb. after its promulgation.
+- Invoice particulars before 2027 (§ 29 changed after the 2024 version).
+- Not checked yet: missing mandatory particulars (§ 29, § 30a).
+- A supplier swapped with the customer, or two dates swapped, passes: values are
+  not tied to their labels.
+- Exempt and reverse charge lines stay `unknown`.
+- Invoices were tried only on invented plain text, not on real or PDF invoices.
+
 ## Poland
 - NIP and REGON check digits, and whether a KRS number has one.
 - Balance sheet roll-ups: annex 1 prints no formulas for them.
@@ -51,7 +65,7 @@ Researched 2026-12-30.
   reported as `unknown`.
 
 ## Not yet built
-- Benchmark on PDF and scanned documents, and with the official form sums.
+- Benchmark with OCR and with the official form sums.
 - Login for the review service.
 - The document list checks every document again, so it slows down as they pile up.
 - A correction that is not a number is accepted and reported as `unknown`.
@@ -60,7 +74,16 @@ Researched 2026-12-30.
   differs from its media box.
 - `brutto - korekcia = netto` between the asset columns.
 - Recognising a printed blank cell, so an empty row does not stay `unknown`.
-- Matching a value to the row and column it was taken from, not only to the page.
+- Position check: headers in words are known only for the Slovak forms. The
+  other countries need the official wording with its source. Without ruling
+  lines, headers split over two lines are not joined.
+- Position check and blank cells: adjusted on 11 register-rendered Slovak
+  statements. Not tried on statements companies typeset themselves, on scans, or
+  on IFRS filings.
+- Where one cell holds two lines of amounts in a table without rules, the lower
+  one can be attached to the next row.
+- A company name or date printed one character per box is reported `unknown`.
+- Position check: values that are not amounts are not tied to a row.
 - National account check digits inside IBANs.
 - Negative amounts in brackets (reported as `unknown`).
 - Dates with two-digit years or slashes.

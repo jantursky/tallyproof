@@ -34,7 +34,7 @@ Exit code: 0 pass, 1 fail, 2 unknown, 3 the input could not be read.
 
 ## Extraction format
 
-A JSON object with `country`, `fields` (each with `name`, `type`, `value`, and optionally `text` as printed and `page`), and optionally `form`, `relations`, `unit`, `tolerance` and `period`. Field types: amount, date, text, company_id, tax_id, vat_id, iban. Amount names are `<row>.<column>`, for example `001.current`.
+A JSON object with `country`, `fields` (each with `name`, `type`, `value`, and optionally `text` as printed and `page`), and optionally `form`, `relations`, `unit`, `tolerance`, `period`, `rows` and `columns`. Field types: amount, date, text, company_id, tax_id, vat_id, iban. Amount names are `<row>.<column>`, for example `001.current`.
 
 ## Links
 

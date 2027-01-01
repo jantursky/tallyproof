@@ -14,6 +14,11 @@ Statement forms (rows and sums), Ministry of Finance of the Slovak Republic:
 * Forms and measures:
   https://www.mfsr.sk/sk/dane-cla-uctovnictvo/uctovnictvo-audit/uctovnictvo/legislativa-sr/opatrenia-oblasti-uctovnictva/uctovnictvo-podnikatelov/podvojne-uctovnictvo/
 
+Column headers and table titles of both forms: the form templates of the Register
+of financial statements, read on 2027-01-01,
+https://www.registeruz.sk/cruz-public/api/sablona?id=687 (Úč MÚJ) and ``?id=699``
+(Úč POD), and the statements the register renders from them.
+
 Month names: JÚĽŠ dictionaries, https://slovnik.juls.savba.sk ; nominative and
 genitive also in Unicode CLDR 49.1 (released 2026-12-23), ``sk.xml``.
 
@@ -72,8 +77,11 @@ def _forms(key: str, name: str, source: str, valid_from: str) -> dict[str, Form]
     balance = getattr(sk_forms, f"{name}_BALANCE_SHEET")
     income = getattr(sk_forms, f"{name}_INCOME_STATEMENT")
     links = getattr(sk_forms, f"{name}_LINKS")
+    tables = {"bs": "súvaha", "is": "výkaz ziskov a strát"}
     return {
-        f"sk.{key}.{part}": Form(source=_MF + source, relations=relations, valid_from=valid_from)
+        f"sk.{key}.{part}": Form(
+            source=_MF + source, relations=relations, valid_from=valid_from, tables=tables
+        )
         for part, relations in (
             ("balance_sheet", balance),
             ("income_statement", income),
@@ -84,6 +92,18 @@ def _forms(key: str, name: str, source: str, valid_from: str) -> dict[str, Form]
 
 PACK = Pack(
     code="SK",
+    headers={
+        "bežné účtovné obdobie": "current",
+        "bezprostredne predchádzajúce účtovné obdobie": "previous",
+        "brutto - časť 1": "gross",
+        "brutto-časť 1": "gross",
+        "brutto - časť1": "gross",
+        "brutto-časť1": "gross",
+        "korekcia - časť 2": "correction",
+        "korekcia-časť 2": "correction",
+        "korekcia - časť2": "correction",
+        "korekcia-časť2": "correction",
+    },
     locale=LOCALE,
     identifiers={"company_id": check_company_id, "vat_id": check_vat_id, "iban": check_iban},
     forms={

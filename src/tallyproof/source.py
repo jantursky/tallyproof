@@ -83,6 +83,15 @@ def _glued(cell: Sequence[tuple[str, Span]], value: Decimal, locale: Locale) -> 
 
 def find_amount(document: Document, value: Decimal, locale: Locale) -> tuple[list[Evidence], bool]:
     """Printed amounts equal to ``value``, and whether something may or may not be it."""
+    key = (value, locale.decimal, locale.groups, locale.ambiguous_groups)
+    if key not in document.searched:
+        document.searched[key] = _search_amount(document, value, locale)
+    return document.searched[key]  # type: ignore[no-any-return]
+
+
+def _search_amount(
+    document: Document, value: Decimal, locale: Locale
+) -> tuple[list[Evidence], bool]:
     found: list[Evidence] = []
     doubtful = False
     wanted = _digits(format(value, "f"))

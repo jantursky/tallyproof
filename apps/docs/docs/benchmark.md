@@ -27,12 +27,46 @@ review as `unknown`.
 | two rows of one sum swapped | none |
 | current and previous year swapped as a whole | none |
 
-The last two rows are blind spots: the sums still hold and every value is printed
-on the page. No check ties a value to the row and column it came from. The four
+This run uses plain text, where the last two rows are blind spots: the sums still
+hold and every value is printed on the page. On a PDF the `position` check covers
+them, see [the layout suite](#layout-suite). The four
 missed identifiers are Hungarian tax numbers with a changed digit outside the
 part that has a check digit. Clean documents raised no false alarm. When one
 value in a sum is wrong, the other values of that sum fail with it, so a
 reviewer sees more fields than the wrong one.
+
+## Layout suite
+
+```bash
+tallyproof bench --suite layout --documents 10   # needs tallyproof[bench]
+```
+
+It draws real PDFs: plain, with a note column, with two-line labels, over two pages with and without a repeated header, without row numbers, with headers as dates or words, and with gross and correction columns. Each table shows the result without and with the `position` check.
+
+## Czech invoices
+
+```bash
+tallyproof bench --suite invoice --documents 10
+```
+
+Invented invoices as plain text, with one line at 21 % and one at 12 %. Half of
+the error kinds are misreadings, half are invoices that are wrong themselves.
+
+| Errors | `fail` | sent to review | missed | false alarms |
+|---|---|---|---|---|
+| 180 | 120 | 20 | 40 | 0 |
+
+The 40 missed are the supplier swapped with the customer and the issue date with
+the due date: every value is printed and valid, and no rule ties it to its
+label. The 20 sent to review are a wrong tax and a rate taken from the other
+line. The invoices and the rules were made together, so these numbers say
+nothing about invoices that companies design.
+
+## Real statements
+
+On 2027-01-01 the checks ran on 11 Slovak statements (micro and small units), as the register of financial statements renders them from the filed data. All 1423 amounts passed `position`, and all 756 sums passed. With 716 planted swaps, 713 were reported `fail`, 3 `unknown` and none passed. The code was adjusted on these same statements, which use two form templates, and the values come from the same data as the PDF, so nothing is learned about extraction errors.
+
+## Models
 
 To measure a model, give it the same documents. The errors counted are then its
 own, plus the ones printed wrong in the document:

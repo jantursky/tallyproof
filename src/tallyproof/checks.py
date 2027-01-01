@@ -202,10 +202,13 @@ def check_relations(
     amounts: Mapping[str, ExtractedField],
     tolerance: Decimal,
     exclusive: Sequence[tuple[str, str]] = (),
+    blank: Mapping[str, Evidence] | None = None,
+    of_form: Sequence[Relation] = (),
 ) -> list[CheckResult]:
     """Check every relation once per column that has any of its rows.
 
     The empty row of an exclusive pair counts as zero when the other one is there.
+    In a sum of a known form, a cell printed blank counts as zero too.
     """
     results = []
     columns = sorted({name.rpartition(".")[2] for name in amounts if "." in name})
@@ -219,10 +222,25 @@ def check_relations(
             names = [f"{row}.{column}" for row in rows]
             present = [n for n in names if n in amounts]
             if not present:
+                if not (blank and relation in of_form and all(n in blank for n in names)):
+                    continue
+                checked = True
+                results.append(
+                    _result(
+                        "sum",
+                        Status.PASS,
+                        "sum_ok",
+                        f"{title} ({column}): every cell is printed blank",
+                        evidence=[blank[n] for n in names],
+                    )
+                )
                 continue
             checked = True
+            empty = {n: blank[n] for n in names if n in blank} if blank else {}
+            if relation not in of_form:
+                empty = {}
             results.append(
-                _check_sum(relation, column, title, amounts, tolerance, present, partner)
+                _check_sum(relation, column, title, amounts, tolerance, present, partner, empty)
             )
         if not checked:
             results.append(
@@ -248,6 +266,7 @@ def _check_sum(
     tolerance: Decimal,
     present: Sequence[str],
     partner: Mapping[str, str],
+    blank: Mapping[str, Evidence],
 ) -> CheckResult:
     title = f"{title} ({column})"
     values: dict[str, Decimal] = {}
@@ -258,7 +277,11 @@ def _check_sum(
             values[row] = parse_canonical(item.value) if item else Decimal(0)
         except ParseError as error:
             return _result("sum", Status.UNKNOWN, error.reason, f"{title}: {error}", present)
-        if item is None and not _holds_amount(amounts.get(f"{partner.get(row)}.{column}")):
+        if (
+            item is None
+            and f"{row}.{column}" not in blank
+            and not _holds_amount(amounts.get(f"{partner.get(row)}.{column}"))
+        ):
             missing.append(row)
     if missing:
         return _result(
@@ -274,7 +297,10 @@ def _check_sum(
         )
         difference = values[relation.total] - expected
     if abs(difference) <= tolerance:
-        return _result("sum", Status.PASS, "sum_ok", f"{title}: adds up", present)
+        note = f", {len(blank)} blank cells counted as zero" if blank else ""
+        return _result(
+            "sum", Status.PASS, "sum_ok", f"{title}: adds up{note}", present, list(blank.values())
+        )
     return _result(
         "sum",
         Status.FAIL,
@@ -282,6 +308,7 @@ def _check_sum(
         f"{title}: {values[relation.total]} stated, {expected} computed, "
         f"difference {difference}, tolerance {tolerance}",
         present,
+        list(blank.values()),
     )
 
 

@@ -33,8 +33,9 @@ from stdnum.cz import dic
 
 from ..locales import Locale, month_table
 from ..model import Relation, Status
-from . import Form, Pack, Verdict
+from . import DocumentForm, Form, Pack, Verdict
 from .common import check_iban, compact, unconfirmed, units
+from .cz_invoice import check_invoice, rate_source
 
 
 def valid_ico(number: str) -> bool:
@@ -106,6 +107,14 @@ PACK = Pack(
         "cz.500_2002.balance_sheet": _form(*_BALANCE),
         "cz.500_2002.statements_by_nature": _form(*_BALANCE, _result_link("055")),
         "cz.500_2002.statements_by_function": _form(*_BALANCE, _result_link("033")),
+    },
+    documents={
+        "cz.invoice": DocumentForm(
+            source="Act 235/2004 Sb. and ČNB decree 169/2011 Sb.",
+            valid_from="2019-04-01",
+            check=check_invoice,
+            find=rate_source,
+        )
     },
     units=units(
         r"vykazují|údaje|částky",

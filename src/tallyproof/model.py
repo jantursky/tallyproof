@@ -47,6 +47,8 @@ class Evidence(_Model):
     start: int | None = None
     """Character offset of ``text`` in the page text."""
     end: int | None = None
+    role: Literal["value", "row", "header"] | None = None
+    """Which part of a table cell this is, for the position check."""
 
 
 class CheckResult(_Model):
@@ -108,6 +110,19 @@ class Period(_Model):
     previous_end: date | None = None
 
 
+class RowRef(_Model):
+    """How a row is printed: its number, its label, or both."""
+
+    number: str | None = Field(default=None, min_length=1, max_length=20)
+    label: str | None = Field(default=None, min_length=1, max_length=300)
+
+    @model_validator(mode="after")
+    def _named(self) -> RowRef:
+        if self.number is None and self.label is None:
+            raise ValueError("a row needs a number or a label")
+        return self
+
+
 class Extraction(_Model):
     """Input of :func:`tallyproof.verify`.
 
@@ -124,6 +139,10 @@ class Extraction(_Model):
     tolerance: Decimal = Field(default=Decimal(0), ge=0, allow_inf_nan=False)
     """Allowed difference of a sum, in the unit the amounts are printed in."""
     period: Period | None = None
+    rows: dict[str, RowRef] = Field(default_factory=dict)
+    """Rows whose number is not the end of their name, for the position check."""
+    columns: dict[str, str] = Field(default_factory=dict)
+    """Header of a column as printed, when it is not the year or date of the period."""
 
 
 class FieldReport(_Model):

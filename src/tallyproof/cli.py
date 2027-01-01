@@ -51,6 +51,18 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _mcp(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    try:
+        from .mcp_server import create_server
+    except ImportError:
+        print('tallyproof: mcp needs the extra: pip install "tallyproof[mcp]"', file=sys.stderr)
+        return EXIT_ERROR
+    if missing := [str(r) for r in args.root if not r.is_dir()]:
+        parser.error(f"--root is not a folder: {', '.join(missing)}")
+    create_server(args.root).run("stdio")
+    return 0
+
+
 def _bench(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from .bench import run as bench
     from .llm import Complete, chat_completions, command
@@ -62,6 +74,22 @@ def _bench(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         parser.error("--documents must be at least 1")
     if args.model and not args.base_url:
         parser.error("--model needs --base-url")
+    if args.suite != "planted" and (args.model or args.commands or args.scan or args.json):
+        parser.error(f"--suite {args.suite} takes only --documents and --seed")
+    if args.suite == "invoice":
+        from .bench import invoices
+
+        print(invoices.markdown(invoices.run(args.documents, args.seed)))
+        return 0
+    if args.suite == "layout":
+        try:
+            import reportlab  # noqa: F401
+        except ImportError:
+            parser.error('--suite layout needs the extra: pip install "tallyproof[bench]"')
+        from .bench import layouts
+
+        print(layouts.markdown(layouts.run(args.documents, args.seed)))
+        return 0
     if args.scan and not (args.model or args.commands):
         parser.error("--scan needs a model to read the images")
     if args.images and not args.scan:
@@ -118,10 +146,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument(
         "--allow-host", action="append", default=[], help="extra Host header to accept"
     )
+    mcp = commands.add_parser("mcp", help="run the MCP server on standard input and output")
+    mcp.add_argument(
+        "--root",
+        type=Path,
+        action="append",
+        default=[],
+        help="folder whose PDFs may be read, repeatable; without one no file is read",
+    )
     bench = commands.add_parser("bench", help="measure the checks on synthetic documents")
     bench.add_argument("--countries", default="SK,CZ,PL,DE,HU,UA")
     bench.add_argument("--documents", type=int, default=5, help="per country and error")
     bench.add_argument("--seed", type=int, default=1)
+    bench.add_argument(
+        "--suite",
+        choices=("planted", "layout", "invoice"),
+        default="planted",
+        help="layout: PDFs in harder layouts, without and with the position check; "
+        "invoice: Czech invoices with planted errors",
+    )
     bench.add_argument(
         "--model",
         action="append",
@@ -147,6 +190,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "bench":
         return _bench(args, parser)
+    if args.command == "mcp":
+        return _mcp(args, parser)
     if args.command == "serve":
         return _serve(args)
 

@@ -36,7 +36,8 @@ export function EvidenceList({
               index === active && "border-foreground"
             )}
           >
-            Page {item.page}: {item.text}
+            Page {item.page}: {item.role ? `${item.role} ` : ""}
+            {item.text}
           </button>
         </li>
       ))}

@@ -12,6 +12,7 @@ from .model import (
     Period,
     Relation,
     Report,
+    RowRef,
     Status,
 )
 from .packs import Form, Pack, Verdict, load_pack
@@ -29,6 +30,7 @@ __all__ = [
     "Period",
     "Relation",
     "Report",
+    "RowRef",
     "Status",
     "Verdict",
     "load_pack",

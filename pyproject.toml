@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tallyproof"
-version = "1.0.1"
+version = "1.1.0"
 description = "Deterministic checks for data extracted from financial statements: pass, fail or unknown, with evidence."
 readme = "README.md"
 license = "MIT"
@@ -19,11 +19,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+bench = ["reportlab>=5.2"]
 ocr = ["pytesseract>=0.3.13"]
 server = [
     "fastapi>=0.170",
     "python-multipart>=0.0.37",
     "uvicorn>=0.58",
+]
+mcp = [
+    "mcp>=2.4.1",
 ]
 
 [project.scripts]
@@ -44,6 +48,7 @@ Homepage = "https://github.com/jantursky/tallyproof"
 dev = [
     "fastapi>=0.170",
     "httpx>=0.29",
+    "mcp>=2.4.1",
     "mypy>=2.5",
     "pytesseract>=0.3.13",
     "pytest>=9.2",

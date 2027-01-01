@@ -109,7 +109,14 @@ def extraction() -> dict[str, Any]:
                 assert field["value"] == correct
                 field["value"] = claimed
                 field.pop("text", None)
-    return {"country": "SK", "unit": 1, "relations": list(RELATIONS), "fields": fields}
+    columns = {column: str(year) for column, year in YEARS.items()}
+    return {
+        "country": "SK",
+        "unit": 1,
+        "columns": columns,
+        "relations": list(RELATIONS),
+        "fields": fields,
+    }
 
 
 def labels() -> dict[str, str]:

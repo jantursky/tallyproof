@@ -42,6 +42,27 @@ The value is printed in the document, on the stated page. Text that is white, ti
 | `page_unclear`, `unreadable_pages` | unknown | Some page cannot be read with certainty, for example a scan. |
 | `number_ambiguous`, `date_format`, `partial_match` | unknown | Something printed may or may not be this value. |
 
+### position
+
+An amount named `<row>.<column>` is printed in its row and column. It runs on documents read from a PDF, not on plain text.
+
+The row is found by the number printed on it, taken from the end of the row name (`bs.001` is `001`), or by the number or label given in `rows`. The column is found by the header above it: the year or date of `period`, or the text given in `columns`. The order of the columns is never used.
+
+| Reason | Status | When |
+| --- | --- | --- |
+| `in_place` | pass | The value is in the expected row and column. |
+| `other_row`, `other_column` | fail | Every place it is printed is clearly another row or column. |
+| `row_not_named` | unknown | The row name has no number and `rows` does not name it. |
+| `row_not_found`, `row_repeated` | unknown | The row is not on the page, or more than one answers to it. |
+| `not_located` | unknown | The value was not found in a table. |
+| `layout_unclear` | unknown | Its row or column cannot be determined, for example without a header. |
+
+Where the table is ruled, the drawn lines decide the row and the cell of a value, and a pack may know headers in words. The Slovak pack knows those of its two forms, including gross and correction (columns `gross` and `correction`).
+
+The evidence has up to three boxes, marked by `role`: `value`, `row` and `header`. A page without headers continues the one before it only if its columns line up. On OCR pages the check never fails.
+
+`verify(..., position=False)` turns the check off.
+
 ### format
 
 The printed `text`, read with the country's number and date rules, equals `value`. It runs for amounts that have `text` and for every date.
@@ -73,6 +94,8 @@ Applies to `text` fields. It reports `mixed_script` (fail) when one word mixes L
 ### sum
 
 A subtotal or identity from the form, or from your `relations`, holds within `tolerance`.
+
+In a sum of a form, an amount you did not extract counts as zero when its cell is printed blank. That needs a PDF, a ruled table under the title the form names, exactly one matching row, and a cell with no text, curve or image. Your own `relations` never use it.
 
 | Reason | Status | When |
 | --- | --- | --- |

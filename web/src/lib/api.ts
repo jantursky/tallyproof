@@ -6,6 +6,7 @@ export type Evidence = {
   page: number
   text: string
   box: Box | null
+  role: "value" | "row" | "header" | null
 }
 
 export type CheckResult = {
